@@ -328,7 +328,7 @@ void DataController::loadData() {
   // Read the CSV file and validate its contents
   std::string csvFileContent = CsvReader::readCsvFile(filename, OK);
 
-  // Validate the CSV file contents
+  // check if the CSV file is valid
   if (!OK) {
     std::cerr << "Error: Invalid CSV file" << std::endl;
     return;
