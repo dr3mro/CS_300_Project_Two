@@ -5,7 +5,12 @@
  */
 
 #include <filesystem>
+#include <functional>
 #include <iostream>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 class CourseDataProvider {
 public:
@@ -57,15 +62,13 @@ void DataController::initialize() {}
  */
 class Menu {
 public:
+  void initialize(
+      std::vector<std::pair<std::string, std::function<void()>>> &_menuItems);
   void showMenu();
+
+private:
+  std::vector<std::pair<std::string, std::function<void()>>> *menuItems;
 };
-
-void Menu::showMenu() {
-
-  std::cout << "Menu: " << std::endl;
-  std::cout << "1. Load Data" << std::endl;
-  std::cout << "2. Exit" << std::endl;
-}
 
 /**
  * Manages the user interface.
@@ -77,17 +80,19 @@ public:
   UIController() {}
   void initialize(App *app);
   int run();
+
+private:
+  std::unique_ptr<Menu> menu;
+  std::vector<std::pair<std::string, std::function<void()>>> menuItems;
 };
-
-void UIController::initialize(App *app) {}
-
-int UIController::run() { return 0; }
 
 /*
  *
  *
  */
 class App {
+  friend class UIController;
+
 public:
   App(const std::string &filename) : filename(filename) {}
   int run(); // this is the main entry point
@@ -104,27 +109,6 @@ private:
   std::unique_ptr<UIController> uIController;
   std::unique_ptr<DataController> dataController;
 };
-
-int App::run() {
-
-  // create the UI controller and data controller
-  uIController = std::make_unique<UIController>();
-  dataController = std::make_unique<DataController>(filename);
-
-  // initialize the UI controller and data controller
-  uIController->initialize(this);
-  dataController->initialize();
-
-  // run the UI controller loop
-  uIController->run();
-
-  return exit_code;
-}
-
-void App::actionLoadData() {}
-void App::actionPrintCourseList() {}
-void App::actionPrintCourse() {}
-void App::actionExit() { exit_code = 0; }
 
 /*
  *
@@ -160,4 +144,54 @@ int main(int argc, char *argv[]) {
   std::unique_ptr<App> app = std::make_unique<App>(filename);
   int status = app->run();
   return status;
+}
+
+void Menu::initialize(
+    std::vector<std::pair<std::string, std::function<void()>>> &_menuItems) {
+  menuItems = &_menuItems;
+}
+
+void Menu::showMenu() {
+  std::cout << "Menu: " << std::endl;
+  for (size_t i = 0; i < menuItems->size(); ++i) {
+    std::cout << i + 1 << ". " << menuItems->at(i).first << std::endl;
+  }
+}
+
+int App::run() {
+
+  // create the UI controller and data controller
+  uIController = std::make_unique<UIController>();
+  dataController = std::make_unique<DataController>(filename);
+
+  // initialize the UI controller and data controller
+  uIController->initialize(this);
+  dataController->initialize();
+
+  // run the UI controller loop
+  uIController->run();
+
+  return exit_code;
+}
+
+void App::actionLoadData() {}
+void App::actionPrintCourseList() {}
+void App::actionPrintCourse() {}
+void App::actionExit() { exit_code = 0; }
+
+void UIController::initialize(App *app) {
+
+  menuItems = {
+      {"Load Data Structure.", std::bind(&App::actionLoadData, app)},
+      {"Print Course List.", std::bind(&App::actionPrintCourseList, app)},
+      {"Print Course.", std::bind(&App::actionPrintCourse, app)},
+      {"Exit.", std::bind(&App::actionExit, app)}};
+  menu = std::make_unique<Menu>();
+  menu->initialize(menuItems);
+}
+
+int UIController::run() {
+  menu->showMenu();
+
+  return 0;
 }
