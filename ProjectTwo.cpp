@@ -264,7 +264,6 @@ int App::run() {
 void App::actionLoadData() {
   std::cout << "Loading data...\n";
   dataController->loadData();
-  std::cout << "Data loaded.\n";
 }
 void App::actionPrintCourseList() { std::cout << "Printing course list...\n"; }
 void App::actionPrintCourse() { std::cout << "Printing course...\n"; }
@@ -370,5 +369,7 @@ void DataController::loadData() {
   if (!status.ok) {
     std::cerr << status.message << std::endl;
     return;
+  } else {
+    std::cout << "CSV file is loaded successfully." << std::endl;
   }
 }
