@@ -164,6 +164,10 @@ int main(int argc, char *argv[]) {
 }
 
 /*
+ * IMPLEMENTATION
+ */
+/*********************************************************** */
+/*
  * Menu class
  */
 void Menu::initialize(std::vector<MenuItem> &_menuItems) {
@@ -215,10 +219,6 @@ void Menu::runMenu() {
     }
   }
 }
-
-/*
- * IMPLEMENTATION
- */
 
 /*
  * App class
