@@ -71,13 +71,17 @@ void DataController::initialize() {}
  * Manages the user interface.
  */
 
+class App;
 class UIController {
 public:
   UIController() {}
-  void initialize();
+  void initialize(App *app);
+  int run();
 };
 
-void UIController::initialize() {}
+void UIController::initialize(App *app) {}
+
+int UIController::run() { return 0; }
 
 /*
  *
@@ -89,21 +93,41 @@ public:
   int run(); // this is the main entry point
 
 private:
+  void actionLoadData();
+  void actionPrintCourseList();
+  void actionPrintCourse();
+  void actionExit();
+
+private:
   const std::string filename;
+  int exit_code = 1;
   std::unique_ptr<UIController> uIController;
   std::unique_ptr<DataController> dataController;
 };
 
 int App::run() {
 
+  // create the UI controller and data controller
   uIController = std::make_unique<UIController>();
   dataController = std::make_unique<DataController>(filename);
 
-  uIController->initialize();
+  // initialize the UI controller and data controller
+  uIController->initialize(this);
   dataController->initialize();
 
-  return 0;
+  // run the UI controller loop
+  uIController->run();
+
+  return exit_code;
 }
+
+void App::actionLoadData() {}
+
+void App::actionPrintCourseList() {}
+
+void App::actionPrintCourse() {}
+
+void App::actionExit() { exit_code = 0; }
 
 /*
  *
