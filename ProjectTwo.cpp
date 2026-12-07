@@ -64,9 +64,11 @@ class Menu {
 public:
   void initialize(
       std::vector<std::pair<std::string, std::function<void()>>> &_menuItems);
-  void showMenu();
+
+  void runMenu();
 
 private:
+  void showMenu();
   std::vector<std::pair<std::string, std::function<void()>>> *menuItems;
 };
 
@@ -146,6 +148,9 @@ int main(int argc, char *argv[]) {
   return status;
 }
 
+/*
+ * Menu class
+ */
 void Menu::initialize(
     std::vector<std::pair<std::string, std::function<void()>>> &_menuItems) {
   menuItems = &_menuItems;
@@ -158,6 +163,25 @@ void Menu::showMenu() {
   }
 }
 
+void Menu::runMenu() {
+  size_t choice;
+  do {
+    showMenu();
+    std::cout << "Enter your choice: ";
+    std::cin >> choice;
+    if (choice > 0 && choice <= menuItems->size()) {
+      menuItems->at(choice - 1).second();
+    }
+  } while (choice != 0);
+}
+
+/*
+ * IMPLEMENTATION
+ */
+
+/*
+ * App class
+ */
 int App::run() {
 
   // create the UI controller and data controller
@@ -179,8 +203,10 @@ void App::actionPrintCourseList() {}
 void App::actionPrintCourse() {}
 void App::actionExit() { exit_code = 0; }
 
+/*
+ * UIController class
+ */
 void UIController::initialize(App *app) {
-
   menuItems = {
       {"Load Data Structure.", std::bind(&App::actionLoadData, app)},
       {"Print Course List.", std::bind(&App::actionPrintCourseList, app)},
@@ -191,7 +217,7 @@ void UIController::initialize(App *app) {
 }
 
 int UIController::run() {
-  menu->showMenu();
+  menu->runMenu();
 
   return 0;
 }
