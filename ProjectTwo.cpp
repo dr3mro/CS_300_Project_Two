@@ -93,7 +93,7 @@ class Menu {
 class App;
 class UIController {
  public:
-  UIController() {}
+  UIController() = default;
   void initialize(App* app);
   int run();
 
@@ -175,6 +175,7 @@ void Menu::showMenu() {
   for (const MenuItem& item : *menuItems) {
     std::cout << item.id << ". " << item.displayText << std::endl;
   }
+  std::cout << std::endl;
 }
 
 /*
@@ -215,17 +216,17 @@ void Menu::runMenu() {
   }
 }
 
-/*
+/******************************************************************************************
  * App class
- */
+ ***************************************************************************************** */
 int App::run() {
-  // create the UI controller and data controller
-  uIController = std::make_unique<UIController>();
+  // create the data controller and UI controller
   dataController = std::make_unique<DataController>(filename);
+  uIController = std::make_unique<UIController>();
 
-  // initialize the UI controller and data controller
-  uIController->initialize(this);
+  // initialize the data controller and UI controller
   dataController->initialize();
+  uIController->initialize(this);
 
   // run the UI controller loop
   uIController->run();
@@ -238,9 +239,9 @@ void App::actionPrintCourseList() { std::cout << "Printing course list...\n"; }
 void App::actionPrintCourse() { std::cout << "Printing course...\n"; }
 void App::actionExit() { std::cout << "Exiting...\n"; }
 
-/*
+/*****************************************************************************************
  * UIController class
- */
+ ******************************************************************************************/
 void UIController::initialize(App* app) {
   MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", std::bind(&App::actionLoadData, app));
   MenuItem menuItem2 = MenuItem(2, "Print Course List.", std::bind(&App::actionPrintCourseList, app));
