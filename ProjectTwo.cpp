@@ -10,6 +10,7 @@
 #include <iostream>
 #include <list>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -101,7 +102,9 @@ class CsvReader {
  public:
   static std::string readCsvFile(const std::string& filename, Status& status);
   static Status isValidCsv(const std::string& content);
-  static DataStore parseCsv(const std::string& content);
+
+  static std::optional<std::shared_ptr<DataStore>> parseCsv(const std::string& content, Status& status);
+  static std::optional<Course> parseCourse(const std::string& line);
 };
 
 /* *****************************************************************************************
@@ -113,6 +116,7 @@ class DataController {
   void loadData();
 
  private:
+  DataStore* dataStore;
   const std::string filename;
 };
 
@@ -370,10 +374,40 @@ Status CsvReader::isValidCsv(const std::string& content) {
   return Status{true, "CSV file is valid"};
 }
 
-DataStore CsvReader::parseCsv(const std::string& content) {
-  DataStore store;
+std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const std::string& content, Status& status) {
+  std::shared_ptr<DataStore> store = std::make_shared<DataStore>();
 
+  std::istringstream in(content);
+  std::string line;
+  while (std::getline(in, line)) {
+    std::optional<Course> course = parseCourse(line);
+    if (course != std::nullopt && store->findCourse(course->courseCode) == std::nullopt) {
+      store->addCourse(*course);
+    }
+  }
+  for (const auto& course : store->getCourseList()) {
+    for (const auto& prerequisite : course.prerequisites) {
+      if (store->findCourse(prerequisite.courseCode) == std::nullopt) {
+        status.ok = false;
+        status.message = "Error: Prerequisite course not found";
+        return std::nullopt;
+      }
+    }
+  }
   return store;
+}
+
+std::optional<Course> CsvReader::parseCourse(const std::string& line) {
+  std::vector<std::string> f;
+  std::stringstream ss(line);
+  std::string s;
+  while (std::getline(ss, s, ',')) f.push_back(s);
+  if (f.size() < 2) return std::nullopt;
+  std::list<Course> prerequisites;
+  for (size_t i = 2; i < f.size(); ++i) {
+    prerequisites.push_back(Course{f[i], "", {}});
+  }
+  return Course{f[0], f[1], prerequisites};
 }
 
 /*
@@ -392,6 +426,14 @@ void DataController::loadData() {
     return;
   } else {
     std::cout << status.message << std::endl;
+  }
+
+  std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csvFileContent, status);
+  if (store != std::nullopt) {
+    dataStore = store->get();
+  } else {
+    std::cerr << status.message << std::endl;
+    return;
   }
 }
 
