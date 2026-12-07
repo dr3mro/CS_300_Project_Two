@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/Users/amr/Library/CloudStorage/OneDrive-SNHU/SNHU/CS300/week7/project/build",
+  "command": "/usr/bin/c++   -std=c++17 -arch arm64 -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wold-style-cast -Wcast-align -Wunused -Woverloaded-virtual -Wconversion -Wsign-conversion -Wnull-dereference -Wdouble-promotion -Wformat=2 -Wimplicit-fallthrough -Wundef -Wuninitialized -Wswitch-enum -Wunreachable-code-aggressive -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE -o CMakeFiles/ProjectTwo.dir/ProjectTwo.cpp.o -c /Users/amr/Library/CloudStorage/OneDrive-SNHU/SNHU/CS300/week7/project/ProjectTwo.cpp",
+  "file": "/Users/amr/Library/CloudStorage/OneDrive-SNHU/SNHU/CS300/week7/project/ProjectTwo.cpp",
+  "output": "CMakeFiles/ProjectTwo.dir/ProjectTwo.cpp.o"
+}
+]

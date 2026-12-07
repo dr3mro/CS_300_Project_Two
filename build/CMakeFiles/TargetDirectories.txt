@@ -1,0 +1,3 @@
+/Users/amr/Library/CloudStorage/OneDrive-SNHU/SNHU/CS300/week7/project/build/CMakeFiles/ProjectTwo.dir
+/Users/amr/Library/CloudStorage/OneDrive-SNHU/SNHU/CS300/week7/project/build/CMakeFiles/edit_cache.dir
+/Users/amr/Library/CloudStorage/OneDrive-SNHU/SNHU/CS300/week7/project/build/CMakeFiles/rebuild_cache.dir
