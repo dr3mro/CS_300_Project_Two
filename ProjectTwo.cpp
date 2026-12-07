@@ -324,7 +324,7 @@ bool CsvReader::isValidCsv(const std::string& content) {
  */
 
 void DataController::loadData() {
-  bool OK;
+  bool OK{false};
   // Read the CSV file and validate its contents
   std::string csvFileContent = CsvReader::readCsvFile(filename, OK);
 
