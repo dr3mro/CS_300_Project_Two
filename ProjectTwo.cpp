@@ -32,33 +32,28 @@ class FileReader {
   static std::string readFile(const std::string& filename);
 };
 
-bool FileReader::isValidFile(const std::string& filename) {
-  std::filesystem::path path = std::filesystem::path(filename);
-  return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
-}
-
-std::string FileReader::readFile(const std::string& filename) {
-  if (!isValidFile(filename)) {
-    std::cerr << "Error: File not found" << std::endl;
-    exit(1);
-  }
-  std::stringstream ss;
-  std::string line;
-  std::ifstream file(filename);
-  while (std::getline(file, line)) {
-    ss << line << std::endl;
-  }
-  return ss.str();
-}
-
-class Course {
- public:
-  Course() {}
-};
-
 class Presenter {
  public:
   Presenter() {}
+};
+
+/**
+ * Represents a course with a course code, name, and prerequisites.
+ * @param courseCode The course code of the course.
+ * @param courseName The name of the course.
+ * @param prerequisites The prerequisites of the course.
+ */
+struct Course {
+  Course(std::string courseCode, std::string courseName, std::vector<Course> prerequisites)
+      : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
+  Course() = delete;
+  Course(const Course&) = default;
+  Course(Course&&) = default;
+  Course& operator=(const Course&) = default;
+  Course& operator=(Course&&) = default;
+  std::string courseCode;
+  std::string courseName;
+  std::vector<Course> prerequisites;
 };
 
 /* *****************************************************************************************
@@ -73,34 +68,6 @@ class DataController {
  private:
   const std::string filename;
 };
-
-void DataController::loadDataFromCSV() {
-  // Read the CSV file and validate its contents
-  std::string csvFileContent = FileReader::readFile(filename);
-
-  // Validate the CSV file contents
-  if (!csvIsValid(csvFileContent)) {
-    std::cerr << "Error: Invalid CSV file" << std::endl;
-    return;
-  }
-}
-bool DataController::csvIsValid(std::string content) {
-  std::istringstream in(content);
-  std::string line;
-
-  while (std::getline(in, line)) {
-    if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line.empty()) continue;  // skip blank lines
-
-    std::vector<std::string> f;
-    std::stringstream ss(line);
-    std::string s;
-    while (std::getline(ss, s, ',')) f.push_back(s);
-
-    if (f.size() < 2 || f[0].empty() || f[1].empty()) return false;
-  }
-  return true;
-}
 
 /*
  * struct menuItem
@@ -306,4 +273,58 @@ int UIController::run() {
   menu->runMenu();
 
   return 0;
+}
+
+/*
+ *  FileReader class implementation
+ */
+bool FileReader::isValidFile(const std::string& filename) {
+  std::filesystem::path path = std::filesystem::path(filename);
+  return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
+}
+
+std::string FileReader::readFile(const std::string& filename) {
+  if (!isValidFile(filename)) {
+    std::cerr << "Error: File not found" << std::endl;
+    exit(1);
+  }
+  std::stringstream ss;
+  std::string line;
+  std::ifstream file(filename);
+  while (std::getline(file, line)) {
+    ss << line << std::endl;
+  }
+  return ss.str();
+}
+
+/*
+ * DataController class implementation
+ */
+
+void DataController::loadDataFromCSV() {
+  // Read the CSV file and validate its contents
+  std::string csvFileContent = FileReader::readFile(filename);
+
+  // Validate the CSV file contents
+  if (!csvIsValid(csvFileContent)) {
+    std::cerr << "Error: Invalid CSV file" << std::endl;
+    return;
+  }
+}
+bool DataController::csvIsValid(std::string content) {
+  std::istringstream in(content);
+  std::string line;
+
+  while (std::getline(in, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (line.empty()) continue;  // skip blank lines
+
+    std::vector<std::string> f;
+    std::stringstream ss(line);
+    std::string s;
+    while (std::getline(ss, s, ',')) f.push_back(s);
+
+    if (f.size() < 2 || f[0].empty() || f[1].empty()) return false;
+  }
+  return true;
 }
