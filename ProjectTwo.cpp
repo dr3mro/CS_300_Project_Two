@@ -64,7 +64,7 @@ class FileReader {
  */
 class CsvReader {
  public:
-  static std::string readCsvFile(const std::string& filename);
+  static std::string readCsvFile(const std::string& filename, bool& OK);
   static bool isValidCsv(const std::string& content);
   // static std::vector<Course> parseCsv(const std::string& content);
 };
@@ -295,7 +295,11 @@ std::string FileReader::readFile(const std::string& filename) {
 /*
  * CsvReader class implementation
  */
-std::string CsvReader::readCsvFile(const std::string& filename) { return FileReader::readFile(filename); }
+std::string CsvReader::readCsvFile(const std::string& filename, bool& OK) {
+  std::string content = FileReader::readFile(filename);
+  OK = isValidCsv(content);
+  return content;
+}
 
 bool CsvReader::isValidCsv(const std::string& content) {
   std::istringstream in(content);
@@ -320,11 +324,12 @@ bool CsvReader::isValidCsv(const std::string& content) {
  */
 
 void DataController::loadData() {
+  bool OK;
   // Read the CSV file and validate its contents
-  std::string csvFileContent = CsvReader::readCsvFile(filename);
+  std::string csvFileContent = CsvReader::readCsvFile(filename, OK);
 
   // Validate the CSV file contents
-  if (!CsvReader::isValidCsv(csvFileContent)) {
+  if (!OK) {
     std::cerr << "Error: Invalid CSV file" << std::endl;
     return;
   }
