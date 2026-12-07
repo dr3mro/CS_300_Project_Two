@@ -7,8 +7,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-option(WARNINGS_AS_ERRORS  ON)
-option(ENABLE_SANITIZERS ON)
+option(WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+option(ENABLE_SANITIZERS "Enable ASan and UBSan" ON)
 
 add_executable(ProjectTwo ProjectTwo.cpp)
 
@@ -33,13 +33,13 @@ target_compile_options(ProjectTwo PRIVATE
     -Wswitch-enum
     -Wunreachable-code-aggressive
     -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
-    -DCMAKE_BUILD_TYPE=Debug
+    -g
+    -O0
     $<$<BOOL:${WARNINGS_AS_ERRORS}>:-Werror>
     $<$<BOOL:${ENABLE_SANITIZERS}>:-fsanitize=address,undefined>
     $<$<BOOL:${ENABLE_SANITIZERS}>:-fsanitize-address-use-after-scope>
     $<$<BOOL:${ENABLE_SANITIZERS}>:-fno-omit-frame-pointer>
     $<$<BOOL:${ENABLE_SANITIZERS}>:-fno-optimize-sibling-calls>
-    $<$<BOOL:${ENABLE_SANITIZERS}>:-g>
 )
 
 target_link_options(ProjectTwo PRIVATE

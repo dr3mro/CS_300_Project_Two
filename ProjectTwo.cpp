@@ -365,7 +365,7 @@ Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
   std::string content = FileReader::readFile(filename, fileStatus);
   csvStatus = isValidCsv(content);
   status.ok = fileStatus.ok && csvStatus.ok;
-  status.message = fileStatus.message + " " + csvStatus.message;
+  status.message = fileStatus.message + "\n" + csvStatus.message;
   size_t lineCount = static_cast<size_t>(std::count(content.begin(), content.end(), '\n'));
   return {
       .lineCount = lineCount,
@@ -414,6 +414,9 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
       }
     }
   }
+  status.ok = true;
+  status.message = "CSV parsed successfully";
+
   return store;
 }
 
