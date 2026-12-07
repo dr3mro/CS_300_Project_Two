@@ -41,6 +41,17 @@ public:
   Presenter() {}
 };
 
+class DataController {
+public:
+  DataController(const std::string &filename) : filename(filename) {}
+  void initialize();
+
+private:
+  const std::string filename;
+};
+
+void DataController::initialize() {}
+
 /**
  * Displays the menu to the user.
  */
@@ -55,17 +66,6 @@ void Menu::showMenu() {
   std::cout << "1. Load Data" << std::endl;
   std::cout << "2. Exit" << std::endl;
 }
-
-class DataController {
-public:
-  DataController(const std::string &filename) : filename(filename) {}
-  void initialize();
-
-private:
-  const std::string filename;
-};
-
-void DataController::initialize() {}
 
 /**
  * Manages the user interface.
@@ -122,11 +122,8 @@ int App::run() {
 }
 
 void App::actionLoadData() {}
-
 void App::actionPrintCourseList() {}
-
 void App::actionPrintCourse() {}
-
 void App::actionExit() { exit_code = 0; }
 
 /*
