@@ -8,6 +8,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <list>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -29,7 +30,7 @@ struct Status {
  */
 
 struct Course {
-  Course(std::string courseCode, std::string courseName, std::vector<Course> prerequisites)
+  Course(std::string courseCode, std::string courseName, std::list<Course> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
   Course() = delete;
   Course(const Course&) = default;
@@ -38,7 +39,7 @@ struct Course {
   Course& operator=(Course&&) = default;
   std::string courseCode;
   std::string courseName;
-  std::vector<Course> prerequisites;
+  std::list<Course> prerequisites;
 };
 
 /*
@@ -76,12 +77,12 @@ class DataStore {
   void addCourse(const Course& course);
   void removeCourse(const std::string& code);
 
-  Course findCourse(const std::string& code);
+  std::optional<Course> findCourse(const std::string& code);
   std::vector<Course> getCourseList();
 
  private:
-  std::string hash(const std::string& code);
-  std::vector<Node> buckets;
+  size_t hash(const std::string& code);
+  std::vector<Node*> buckets;
 };
 
 /*
@@ -392,10 +393,63 @@ void DataController::loadData() {
 /*
  * DataStore class implementation
  */
-void DataStore::addCourse(const Course& course) {}
-void DataStore::removeCourse(const std::string& code) {}
+void DataStore::addCourse(const Course& course) {
+  size_t index = hash(course.courseCode);
 
-Course DataStore::findCourse(const std::string& code) {}
-std::vector<Course> DataStore::getCourseList() {}
+  Node* node = buckets.at(index);
 
-std::string DataStore::hash(const std::string& code) {}
+  while (node != nullptr) {
+    if (node->course.courseCode == course.courseCode) {
+      node->course = course;
+      return;
+    }
+    node = node->next;
+  }
+  buckets.at(index) = new Node{course, buckets.at(index)};
+}
+void DataStore::removeCourse(const std::string& code) {
+  size_t index = hash(code);
+  Node* node = buckets.at(index);
+  Node* prev = nullptr;
+  while (node != nullptr) {
+    if (node->course.courseCode == code) {
+      if (prev == nullptr) {
+        buckets.at(index) = node->next;
+      } else {
+        prev->next = node->next;
+      }
+      delete node;
+      return;
+    }
+    prev = node;
+    node = node->next;
+  }
+}
+
+std::optional<Course> DataStore::findCourse(const std::string& code) {
+  Node* node = buckets.at(hash(code));
+  while (node != nullptr) {
+    if (node->course.courseCode == code) return node->course;
+    node = node->next;
+  }
+  return std::nullopt;
+}
+std::vector<Course> DataStore::getCourseList() {
+  std::vector<Course> courses;
+  for (Node* node : buckets) {
+    while (node != nullptr) {
+      courses.push_back(node->course);
+      node = node->next;
+    }
+  }
+  return courses;
+}
+
+size_t DataStore::hash(const std::string& code) {
+  size_t hash = 0;
+  size_t bucketSize = buckets.size();
+  for (char c : code) {
+    hash = (hash * 31 + static_cast<size_t>(c)) % bucketSize;
+  }
+  return hash;
+}
