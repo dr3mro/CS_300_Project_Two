@@ -13,6 +13,9 @@
 #include <string>
 #include <vector>
 
+/*
+ * Represents the status of an operation, including whether it was successful and a message.
+ */
 struct Status {
   bool ok{false};
   std::string message{};
@@ -24,6 +27,7 @@ struct Status {
  * @param courseName The name of the course.
  * @param prerequisites The prerequisites of the course.
  */
+
 struct Course {
   Course(std::string courseCode, std::string courseName, std::vector<Course> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
@@ -53,6 +57,16 @@ struct MenuItem {
   size_t id;
   std::string displayText;
   std::function<void()> action;
+};
+
+/**
+ * Represents a data store for storing and retrieving course data.
+ * it's simply a hash map of course codes to course names.
+ */
+class DataStore {
+ public:
+  DataStore() = default;
+  ~DataStore() = default;
 };
 
 /*
@@ -247,7 +261,11 @@ int App::run() {
   return exit_code;
 }
 
-void App::actionLoadData() { std::cout << "Loading data...\n"; }
+void App::actionLoadData() {
+  std::cout << "Loading data...\n";
+  dataController->loadData();
+  std::cout << "Data loaded.\n";
+}
 void App::actionPrintCourseList() { std::cout << "Printing course list...\n"; }
 void App::actionPrintCourse() { std::cout << "Printing course...\n"; }
 void App::actionExit() { std::cout << "Exiting...\n"; }
@@ -284,9 +302,9 @@ Status FileReader::isValidFile(const std::string& filename) {
 
   std::filesystem::path path = std::filesystem::path(filename);
   if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
-    status = {true, "File is valid"};
+    status = {true, "File is valid."};
   } else {
-    status = {false, "Error: File not found"};
+    status = {false, "Error: File not found."};
   }
   return status;
 }
@@ -294,7 +312,6 @@ Status FileReader::isValidFile(const std::string& filename) {
 std::string FileReader::readFile(const std::string& filename, Status& status) {
   status = isValidFile(filename);
   if (!status.ok) {
-    std::cerr << status.message << std::endl;
     return std::string();
   }
   std::stringstream ss;
