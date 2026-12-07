@@ -5,6 +5,7 @@
  */
 
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -27,12 +28,27 @@ class HashTable {
 
 class FileReader {
  public:
-  static bool isFile(const std::string& filename);
+  static bool isValidFile(const std::string& filename);
+  static std::string readFile(const std::string& filename);
 };
 
-bool FileReader::isFile(const std::string& filename) {
+bool FileReader::isValidFile(const std::string& filename) {
   std::filesystem::path path = std::filesystem::path(filename);
   return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
+}
+
+std::string FileReader::readFile(const std::string& filename) {
+  if (!isValidFile(filename)) {
+    std::cerr << "Error: File not found" << std::endl;
+    exit(1);
+  }
+  std::stringstream ss;
+  std::string line;
+  std::ifstream file(filename);
+  while (std::getline(file, line)) {
+    ss << line << std::endl;
+  }
+  return ss.str();
 }
 
 class Course {
@@ -45,16 +61,37 @@ class Presenter {
   Presenter() {}
 };
 
+/* *****************************************************************************************
+ * DataController class
+ *******************************************************************************************/
 class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}
   void initialize();
+  bool csvIsValid(std::string content);
 
  private:
   const std::string filename;
 };
 
-void DataController::initialize() {}
+void DataController::initialize() { std::string csvFileContent = FileReader::readFile(filename); }
+bool DataController::csvIsValid(std::string content) {
+  std::istringstream in(content);
+  std::string line;
+
+  while (std::getline(in, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (line.empty()) continue;  // skip blank lines
+
+    std::vector<std::string> f;
+    std::stringstream ss(line);
+    std::string s;
+    while (std::getline(ss, s, ',')) f.push_back(s);
+
+    if (f.size() < 2 || f[0].empty() || f[1].empty()) return false;
+  }
+  return true;
+}
 
 /*
  * struct menuItem
@@ -149,7 +186,7 @@ int main(int argc, char* argv[]) {
   std::string filename = argv[1];
 
   // Check if the file exists and is a regular file
-  if (!FileReader::isFile(filename)) {
+  if (!FileReader::isValidFile(filename)) {
     // If the file does not exist or is not a regular file,
     // print error message and exit with error
     std::cerr << "Error: File not found" << std::endl;
