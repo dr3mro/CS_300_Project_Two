@@ -64,9 +64,24 @@ struct MenuItem {
  * it's simply a hash map of course codes to course names.
  */
 class DataStore {
+  struct Node {
+    Course course;
+    Node* next;
+  };
+
  public:
   DataStore() = default;
   ~DataStore() = default;
+
+  void addCourse(const Course& course);
+  void removeCourse(const std::string& code);
+
+  Course findCourse(const std::string& code);
+  std::vector<Course> getCourseList();
+
+ private:
+  std::string hash(const std::string& code);
+  std::vector<Node> buckets;
 };
 
 /*
@@ -373,3 +388,14 @@ void DataController::loadData() {
     std::cout << "CSV file is loaded successfully." << std::endl;
   }
 }
+
+/*
+ * DataStore class implementation
+ */
+void DataStore::addCourse(const Course& course) {}
+void DataStore::removeCourse(const std::string& code) {}
+
+Course DataStore::findCourse(const std::string& code) {}
+std::vector<Course> DataStore::getCourseList() {}
+
+std::string DataStore::hash(const std::string& code) {}
