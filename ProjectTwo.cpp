@@ -13,6 +13,11 @@
 #include <string>
 #include <vector>
 
+struct Status {
+  bool ok{false};
+  std::string message{};
+};
+
 /**
  * Represents a course with a course code, name, and prerequisites.
  * @param courseCode The course code of the course.
@@ -55,8 +60,8 @@ struct MenuItem {
  */
 class FileReader {
  public:
-  static bool isValidFile(const std::string& filename);
-  static std::string readFile(const std::string& filename, bool& ok);
+  static Status isValidFile(const std::string& filename);
+  static std::string readFile(const std::string& filename, Status& status);
 };
 
 /*
@@ -64,8 +69,8 @@ class FileReader {
  */
 class CsvReader {
  public:
-  static std::string readCsvFile(const std::string& filename, bool& ok);
-  static bool isValidCsv(const std::string& content);
+  static std::string readCsvFile(const std::string& filename, Status& status);
+  static Status isValidCsv(const std::string& content);
   // static std::vector<Course> parseCsv(const std::string& content);
 };
 
@@ -157,10 +162,11 @@ int main(int argc, char* argv[]) {
   std::string filename = argv[1];
 
   // Check if the file exists and is a regular file
-  if (!FileReader::isValidFile(filename)) {
+  Status fileStatus = FileReader::isValidFile(filename);
+  if (!fileStatus.ok) {
     // If the file does not exist or is not a regular file,
     // print error message and exit with error
-    std::cerr << "Error: File not found" << std::endl;
+    std::cerr << fileStatus.message << std::endl;
     return 1;
   }
 
@@ -273,15 +279,22 @@ int UIController::run() {
 /*
  *  FileReader class implementation
  */
-bool FileReader::isValidFile(const std::string& filename) {
+Status FileReader::isValidFile(const std::string& filename) {
+  Status status;
+
   std::filesystem::path path = std::filesystem::path(filename);
-  return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
+  if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
+    status = {true, "File is valid"};
+  } else {
+    status = {false, "Error: File not found"};
+  }
+  return status;
 }
 
-std::string FileReader::readFile(const std::string& filename, bool& ok) {
-  ok = false;
-  if (!isValidFile(filename)) {
-    std::cerr << "Error: File not found" << std::endl;
+std::string FileReader::readFile(const std::string& filename, Status& status) {
+  status = isValidFile(filename);
+  if (!status.ok) {
+    std::cerr << status.message << std::endl;
     return std::string();
   }
   std::stringstream ss;
@@ -290,23 +303,24 @@ std::string FileReader::readFile(const std::string& filename, bool& ok) {
   while (std::getline(file, line)) {
     ss << line << std::endl;
   }
-  ok = true;
+  status = {true, "File read successfully"};
   return ss.str();
 }
 
 /*
  * CsvReader class implementation
  */
-std::string CsvReader::readCsvFile(const std::string& filename, bool& ok) {
-  bool fileok{false};
-  bool csvok{false};
-  std::string content = FileReader::readFile(filename, fileok);
-  csvok = isValidCsv(content);
-  ok = fileok && csvok;
+std::string CsvReader::readCsvFile(const std::string& filename, Status& status) {
+  Status fileStatus;
+  Status csvStatus;
+  std::string content = FileReader::readFile(filename, fileStatus);
+  csvStatus = isValidCsv(content);
+  status.ok = fileStatus.ok && csvStatus.ok;
+  status.message = fileStatus.message + " " + csvStatus.message;
   return content;
 }
 
-bool CsvReader::isValidCsv(const std::string& content) {
+Status CsvReader::isValidCsv(const std::string& content) {
   std::istringstream in(content);
   std::string line;
 
@@ -319,9 +333,9 @@ bool CsvReader::isValidCsv(const std::string& content) {
     std::string s;
     while (std::getline(ss, s, ',')) f.push_back(s);
 
-    if (f.size() < 2 || f[0].empty() || f[1].empty()) return false;
+    if (f.size() < 2 || f[0].empty() || f[1].empty()) return Status{false, "Error: Invalid CSV file"};
   }
-  return true;
+  return Status{true, "CSV file is valid"};
 }
 
 /*
@@ -329,13 +343,15 @@ bool CsvReader::isValidCsv(const std::string& content) {
  */
 
 void DataController::loadData() {
-  bool ok{false};
+  Status status;
   // Read the CSV file and validate its contents
-  std::string csvFileContent = CsvReader::readCsvFile(filename, ok);
+  std::string csvFileContent{};
+
+  csvFileContent = CsvReader::readCsvFile(filename, status);
 
   // check if the CSV file is valid
-  if (!ok) {
-    std::cerr << "Error: Invalid CSV file" << std::endl;
+  if (!status.ok) {
+    std::cerr << status.message << std::endl;
     return;
   }
 }
