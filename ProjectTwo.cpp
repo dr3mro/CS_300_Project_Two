@@ -56,7 +56,7 @@ struct MenuItem {
 class FileReader {
  public:
   static bool isValidFile(const std::string& filename);
-  static std::string readFile(const std::string& filename);
+  static std::string readFile(const std::string& filename, bool& ok);
 };
 
 /*
@@ -64,7 +64,7 @@ class FileReader {
  */
 class CsvReader {
  public:
-  static std::string readCsvFile(const std::string& filename, bool& OK);
+  static std::string readCsvFile(const std::string& filename, bool& ok);
   static bool isValidCsv(const std::string& content);
   // static std::vector<Course> parseCsv(const std::string& content);
 };
@@ -278,10 +278,11 @@ bool FileReader::isValidFile(const std::string& filename) {
   return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
 }
 
-std::string FileReader::readFile(const std::string& filename) {
+std::string FileReader::readFile(const std::string& filename, bool& ok) {
+  ok = false;
   if (!isValidFile(filename)) {
     std::cerr << "Error: File not found" << std::endl;
-    exit(1);
+    return std::string();
   }
   std::stringstream ss;
   std::string line;
@@ -289,15 +290,19 @@ std::string FileReader::readFile(const std::string& filename) {
   while (std::getline(file, line)) {
     ss << line << std::endl;
   }
+  ok = true;
   return ss.str();
 }
 
 /*
  * CsvReader class implementation
  */
-std::string CsvReader::readCsvFile(const std::string& filename, bool& OK) {
-  std::string content = FileReader::readFile(filename);
-  OK = isValidCsv(content);
+std::string CsvReader::readCsvFile(const std::string& filename, bool& ok) {
+  bool fileok{false};
+  bool csvok{false};
+  std::string content = FileReader::readFile(filename, fileok);
+  csvok = isValidCsv(content);
+  ok = fileok && csvok;
   return content;
 }
 
@@ -324,12 +329,12 @@ bool CsvReader::isValidCsv(const std::string& content) {
  */
 
 void DataController::loadData() {
-  bool OK{false};
+  bool ok{false};
   // Read the CSV file and validate its contents
-  std::string csvFileContent = CsvReader::readCsvFile(filename, OK);
+  std::string csvFileContent = CsvReader::readCsvFile(filename, ok);
 
   // check if the CSV file is valid
-  if (!OK) {
+  if (!ok) {
     std::cerr << "Error: Invalid CSV file" << std::endl;
     return;
   }
