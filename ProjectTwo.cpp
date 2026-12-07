@@ -67,14 +67,23 @@ class Presenter {
 class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}
-  void initialize();
+  void loadDataFromCSV();
   bool csvIsValid(std::string content);
 
  private:
   const std::string filename;
 };
 
-void DataController::initialize() { std::string csvFileContent = FileReader::readFile(filename); }
+void DataController::loadDataFromCSV() {
+  // Read the CSV file and validate its contents
+  std::string csvFileContent = FileReader::readFile(filename);
+
+  // Validate the CSV file contents
+  if (!csvIsValid(csvFileContent)) {
+    std::cerr << "Error: Invalid CSV file" << std::endl;
+    return;
+  }
+}
 bool DataController::csvIsValid(std::string content) {
   std::istringstream in(content);
   std::string line;
@@ -261,8 +270,7 @@ int App::run() {
   dataController = std::make_unique<DataController>(filename);
   uIController = std::make_unique<UIController>();
 
-  // initialize the data controller and UI controller
-  dataController->initialize();
+  // initialize the  UI controller
   uIController->initialize(this);
 
   // run the UI controller loop
