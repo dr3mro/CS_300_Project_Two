@@ -101,7 +101,7 @@ class CsvReader {
  public:
   static std::string readCsvFile(const std::string& filename, Status& status);
   static Status isValidCsv(const std::string& content);
-  // static std::vector<Course> parseCsv(const std::string& content);
+  static DataStore parseCsv(const std::string& content);
 };
 
 /* *****************************************************************************************
@@ -370,6 +370,12 @@ Status CsvReader::isValidCsv(const std::string& content) {
   return Status{true, "CSV file is valid"};
 }
 
+DataStore CsvReader::parseCsv(const std::string& content) {
+  DataStore store;
+
+  return store;
+}
+
 /*
  * DataController class implementation
  */
@@ -381,12 +387,11 @@ void DataController::loadData() {
 
   csvFileContent = CsvReader::readCsvFile(filename, status);
 
-  // check if the CSV file is valid
   if (!status.ok) {
     std::cerr << status.message << std::endl;
     return;
   } else {
-    std::cout << "CSV file is loaded successfully." << std::endl;
+    std::cout << status.message << std::endl;
   }
 }
 
