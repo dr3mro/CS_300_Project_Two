@@ -10,7 +10,6 @@
 #include <iostream>
 #include <list>
 #include <memory>
-#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -21,6 +20,14 @@
 struct Status {
   bool ok{false};
   std::string message{};
+};
+
+struct Csv {
+  size_t lineCount{};
+  bool isValid{false};
+  bool isLoaded{false};
+  std::string fileName{};
+  std::string data{};
 };
 
 /**
@@ -72,7 +79,12 @@ class DataStore {
   };
 
  public:
+  DataStore(size_t bucketSize) : bucketSize(bucketSize) { buckets.resize(bucketSize); }
   DataStore() = default;
+  DataStore(const DataStore&) = default;
+  DataStore(DataStore&&) = default;
+  DataStore& operator=(const DataStore&) = default;
+  DataStore& operator=(DataStore&&) = default;
   ~DataStore() = default;
 
   void addCourse(const Course& course);
@@ -82,6 +94,7 @@ class DataStore {
   std::vector<Course> getCourseList();
 
  private:
+  size_t bucketSize;
   size_t hash(const std::string& code);
   std::vector<Node*> buckets;
 };
@@ -100,10 +113,10 @@ class FileReader {
  */
 class CsvReader {
  public:
-  static std::string readCsvFile(const std::string& filename, Status& status);
+  static Csv readCsvFile(const std::string& filename, Status& status);
   static Status isValidCsv(const std::string& content);
 
-  static std::optional<std::shared_ptr<DataStore>> parseCsv(const std::string& content, Status& status);
+  static std::optional<std::shared_ptr<DataStore>> parseCsv(const Csv& content, Status& status);
   static std::optional<Course> parseCourse(const std::string& line);
 };
 
@@ -346,14 +359,21 @@ std::string FileReader::readFile(const std::string& filename, Status& status) {
 /*
  * CsvReader class implementation
  */
-std::string CsvReader::readCsvFile(const std::string& filename, Status& status) {
+Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
   Status fileStatus;
   Status csvStatus;
   std::string content = FileReader::readFile(filename, fileStatus);
   csvStatus = isValidCsv(content);
   status.ok = fileStatus.ok && csvStatus.ok;
   status.message = fileStatus.message + " " + csvStatus.message;
-  return content;
+  size_t lineCount = static_cast<size_t>(std::count(content.begin(), content.end(), '\n'));
+  return {
+      .lineCount = lineCount,
+      .isValid = status.ok,
+      .isLoaded = false,
+      .fileName = filename,
+      .data = content,
+  };
 }
 
 Status CsvReader::isValidCsv(const std::string& content) {
@@ -374,20 +394,20 @@ Status CsvReader::isValidCsv(const std::string& content) {
   return Status{true, "CSV file is valid"};
 }
 
-std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const std::string& content, Status& status) {
-  std::shared_ptr<DataStore> store = std::make_shared<DataStore>();
+std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
+  std::shared_ptr<DataStore> store = std::make_shared<DataStore>(csv.lineCount);
 
-  std::istringstream in(content);
+  std::istringstream in(csv.data);
   std::string line;
   while (std::getline(in, line)) {
     std::optional<Course> course = parseCourse(line);
     if (course != std::nullopt && store->findCourse(course->courseCode) == std::nullopt) {
-      store->addCourse(*course);
+      store->addCourse(course.value());
     }
   }
   for (const auto& course : store->getCourseList()) {
     for (const auto& prerequisite : course.prerequisites) {
-      if (store->findCourse(prerequisite.courseCode) == std::nullopt) {
+      if (prerequisite.courseCode != "" && store->findCourse(prerequisite.courseCode) == std::nullopt) {
         status.ok = false;
         status.message = "Error: Prerequisite course not found";
         return std::nullopt;
@@ -417,9 +437,9 @@ std::optional<Course> CsvReader::parseCourse(const std::string& line) {
 void DataController::loadData() {
   Status status;
   // Read the CSV file and validate its contents
-  std::string csvFileContent{};
+  Csv csv{};
 
-  csvFileContent = CsvReader::readCsvFile(filename, status);
+  csv = CsvReader::readCsvFile(filename, status);
 
   if (!status.ok) {
     std::cerr << status.message << std::endl;
@@ -428,9 +448,10 @@ void DataController::loadData() {
     std::cout << status.message << std::endl;
   }
 
-  std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csvFileContent, status);
-  if (store != std::nullopt) {
+  std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
+  if (status.ok) {
     dataStore = store->get();
+    std::cout << status.message << std::endl;
   } else {
     std::cerr << status.message << std::endl;
     return;
@@ -494,7 +515,6 @@ std::vector<Course> DataStore::getCourseList() {
 
 size_t DataStore::hash(const std::string& code) {
   size_t hash = 0;
-  size_t bucketSize = buckets.size();
   for (char c : code) {
     hash = (hash * 31 + static_cast<size_t>(c)) % bucketSize;
   }
