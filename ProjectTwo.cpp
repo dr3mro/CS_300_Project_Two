@@ -11,10 +11,6 @@ class CourseDataProvider {
 public:
 };
 
-class UIManager {
-public:
-};
-
 class DataStore {
 public:
 };
@@ -40,23 +36,72 @@ public:
   Course() {}
 };
 
-class Menu {
-public:
-  Menu() {}
-};
-
 class Presenter {
 public:
   Presenter() {}
 };
 
-class App {
+/**
+ * Displays the menu to the user.
+ */
+class Menu {
 public:
-  static int run(const std::string &filename);
+  void showMenu();
 };
 
-int App::run(const std::string &filename) { // definition
-  std::cout << filename << std::endl;       // uses the parameter
+void Menu::showMenu() {
+
+  std::cout << "Menu: " << std::endl;
+  std::cout << "1. Load Data" << std::endl;
+  std::cout << "2. Exit" << std::endl;
+}
+
+class DataController {
+public:
+  DataController(const std::string &filename) : filename(filename) {}
+  void initialize();
+
+private:
+  const std::string filename;
+};
+
+void DataController::initialize() {}
+
+/**
+ * Manages the user interface.
+ */
+
+class UIController {
+public:
+  UIController() {}
+  void initialize();
+};
+
+void UIController::initialize() {}
+
+/*
+ *
+ *
+ */
+class App {
+public:
+  App(const std::string &filename) : filename(filename) {}
+  int run(); // this is the main entry point
+
+private:
+  const std::string filename;
+  std::unique_ptr<UIController> uIController;
+  std::unique_ptr<DataController> dataController;
+};
+
+int App::run() {
+
+  uIController = std::make_unique<UIController>();
+  dataController = std::make_unique<DataController>(filename);
+
+  uIController->initialize();
+  dataController->initialize();
+
   return 0;
 }
 
@@ -91,5 +136,7 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  return App::run(filename);
+  std::unique_ptr<App> app = std::make_unique<App>(filename);
+  int status = app->run();
+  return status;
 }
