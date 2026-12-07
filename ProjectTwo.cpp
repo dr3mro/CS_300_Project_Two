@@ -13,45 +13,44 @@
 #include <vector>
 
 class CourseDataProvider {
-public:
+ public:
 };
 
 class DataStore {
-public:
+ public:
 };
 
 class HashTable {
-public:
+ public:
   HashTable() {}
 };
 
 class FileReader {
-public:
-  static bool isFile(const std::string &filename);
+ public:
+  static bool isFile(const std::string& filename);
 };
 
-bool FileReader::isFile(const std::string &filename) {
+bool FileReader::isFile(const std::string& filename) {
   std::filesystem::path path = std::filesystem::path(filename);
-  return std::filesystem::exists(path) &&
-         std::filesystem::is_regular_file(path);
+  return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
 }
 
 class Course {
-public:
+ public:
   Course() {}
 };
 
 class Presenter {
-public:
+ public:
   Presenter() {}
 };
 
 class DataController {
-public:
-  DataController(const std::string &filename) : filename(filename) {}
+ public:
+  DataController(const std::string& filename) : filename(filename) {}
   void initialize();
 
-private:
+ private:
   const std::string filename;
 };
 
@@ -62,12 +61,12 @@ void DataController::initialize() {}
  */
 
 struct MenuItem {
-  MenuItem(const MenuItem &) = default;
-  MenuItem(MenuItem &&) = default;
-  MenuItem &operator=(const MenuItem &) = default;
-  MenuItem &operator=(MenuItem &&) = default;
-  MenuItem(size_t _id, const std::string &_displayText,
-           std::function<void()> _action)
+  MenuItem() = delete;
+  MenuItem(const MenuItem&) = default;
+  MenuItem(MenuItem&&) = default;
+  MenuItem& operator=(const MenuItem&) = default;
+  MenuItem& operator=(MenuItem&&) = default;
+  MenuItem(size_t _id, const std::string& _displayText, std::function<void()> _action)
       : id(_id), displayText(_displayText), action(_action) {}
   size_t id;
   std::string displayText;
@@ -78,13 +77,13 @@ struct MenuItem {
  * Displays the menu to the user.
  */
 class Menu {
-public:
-  void initialize(std::vector<MenuItem> &_menuItems);
+ public:
+  void initialize(std::vector<MenuItem>& _menuItems);
   void runMenu();
 
-private:
+ private:
   void showMenu();
-  std::vector<MenuItem> *menuItems;
+  std::vector<MenuItem>* menuItems;
 };
 
 /**
@@ -93,12 +92,12 @@ private:
 
 class App;
 class UIController {
-public:
+ public:
   UIController() {}
-  void initialize(App *app);
+  void initialize(App* app);
   int run();
 
-private:
+ private:
   std::unique_ptr<Menu> menu;
   std::vector<MenuItem> menuItems;
 };
@@ -110,17 +109,17 @@ private:
 class App {
   friend class UIController;
 
-public:
-  App(const std::string &filename) : filename(filename) {}
-  int run(); // this is the main entry point
+ public:
+  App(const std::string& filename) : filename(filename) {}
+  int run();  // this is the main entry point
 
-private:
+ private:
   void actionLoadData();
   void actionPrintCourseList();
   void actionPrintCourse();
   void actionExit();
 
-private:
+ private:
   const std::string filename;
   int exit_code = 1;
   std::unique_ptr<UIController> uIController;
@@ -130,10 +129,9 @@ private:
 /*
  *
  */
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   // Check if the user requested help
-  if (argc == 2 &&
-      (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help")) {
+  if (argc == 2 && (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help")) {
     // Print usage message and exit with success
     std::cout << "Usage: " << argv[0] << " <filename>" << std::endl;
     return 0;
@@ -144,7 +142,7 @@ int main(int argc, char *argv[]) {
     // If no filename is provided, print usage message and exit with error
     std::cerr << "Error: No filename provided" << std::endl;
     std::cerr << "Usage: " << argv[0] << " <filename>" << std::endl;
-    return 1; // Exit with error if no filename is provided
+    return 1;  // Exit with error if no filename is provided
   }
 
   // assign the filename from the command line argument
@@ -170,13 +168,11 @@ int main(int argc, char *argv[]) {
 /*
  * Menu class
  */
-void Menu::initialize(std::vector<MenuItem> &_menuItems) {
-  menuItems = &_menuItems;
-}
+void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuItems; }
 
 void Menu::showMenu() {
   std::cout << "Menu: " << std::endl;
-  for (const MenuItem &item : *menuItems) {
+  for (const MenuItem& item : *menuItems) {
     std::cout << item.id << ". " << item.displayText << std::endl;
   }
 }
@@ -195,8 +191,7 @@ void Menu::runMenu() {
   while (true) {
     showMenu();
     std::cout << "Enter your choice: ";
-    if (!std::getline(std::cin, line))
-      continue;
+    if (!std::getline(std::cin, line)) continue;
 
     std::stringstream iss(line);
     size_t choice;
@@ -205,7 +200,7 @@ void Menu::runMenu() {
       std::cout << "Invalid input, enter a number.\n";
       continue;
     }
-    for (MenuItem &item : *menuItems) {
+    for (MenuItem& item : *menuItems) {
       if (item.id == choice) {
         validChoice = true;
         item.action();
@@ -224,7 +219,6 @@ void Menu::runMenu() {
  * App class
  */
 int App::run() {
-
   // create the UI controller and data controller
   uIController = std::make_unique<UIController>();
   dataController = std::make_unique<DataController>(filename);
@@ -247,15 +241,16 @@ void App::actionExit() { std::cout << "Exiting...\n"; }
 /*
  * UIController class
  */
-void UIController::initialize(App *app) {
+void UIController::initialize(App* app) {
+  MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", std::bind(&App::actionLoadData, app));
+  MenuItem menuItem2 = MenuItem(2, "Print Course List.", std::bind(&App::actionPrintCourseList, app));
+  MenuItem menuItem3 = MenuItem(3, "Print Course.", std::bind(&App::actionPrintCourse, app));
+  MenuItem menuItem4 = MenuItem(9, "Exit.", std::bind(&App::actionExit, app));
 
-  menuItems.push_back(MenuItem(1, "Load Data Structure.",
-                               std::bind(&App::actionLoadData, app)));
-  menuItems.push_back(MenuItem(2, "Print Course List.",
-                               std::bind(&App::actionPrintCourseList, app)));
-  menuItems.push_back(
-      MenuItem(3, "Print Course.", std::bind(&App::actionPrintCourse, app)));
-  menuItems.push_back(MenuItem(9, "Exit.", std::bind(&App::actionExit, app)));
+  menuItems.push_back(menuItem1);
+  menuItems.push_back(menuItem2);
+  menuItems.push_back(menuItem3);
+  menuItems.push_back(menuItem4);
 
   menu = std::make_unique<Menu>();
   menu->initialize(menuItems);
