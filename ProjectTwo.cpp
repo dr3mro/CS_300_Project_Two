@@ -13,30 +13,6 @@
 #include <string>
 #include <vector>
 
-class CourseDataProvider {
- public:
-};
-
-class DataStore {
- public:
-};
-
-class HashTable {
- public:
-  HashTable() {}
-};
-
-class FileReader {
- public:
-  static bool isValidFile(const std::string& filename);
-  static std::string readFile(const std::string& filename);
-};
-
-class Presenter {
- public:
-  Presenter() {}
-};
-
 /**
  * Represents a course with a course code, name, and prerequisites.
  * @param courseCode The course code of the course.
@@ -56,21 +32,9 @@ struct Course {
   std::vector<Course> prerequisites;
 };
 
-/* *****************************************************************************************
- * DataController class
- *******************************************************************************************/
-class DataController {
- public:
-  DataController(const std::string& filename) : filename(filename) {}
-  void loadDataFromCSV();
-  bool csvIsValid(std::string content);
-
- private:
-  const std::string filename;
-};
-
 /*
- * struct menuItem
+ * Represents a menu item with an ID, display text, and action.
+ *
  */
 
 struct MenuItem {
@@ -84,6 +48,24 @@ struct MenuItem {
   size_t id;
   std::string displayText;
   std::function<void()> action;
+};
+class FileReader {
+ public:
+  static bool isValidFile(const std::string& filename);
+  static std::string readFile(const std::string& filename);
+};
+
+/* *****************************************************************************************
+ * DataController class
+ *******************************************************************************************/
+class DataController {
+ public:
+  DataController(const std::string& filename) : filename(filename) {}
+  void loadDataFromCSV();
+  bool csvIsValid(std::string content);
+
+ private:
+  const std::string filename;
 };
 
 /**
