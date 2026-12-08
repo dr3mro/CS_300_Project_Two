@@ -68,6 +68,15 @@ struct MenuItem {
   std::function<void()> action;
 };
 
+/*
+ * Data Presentation class
+ */
+class DataPresenter {
+ public:
+  void displayCourseList(const std::vector<Course>& courses);
+  void displayCourseDetails(const Course& course);
+};
+
 /**
  * Represents a data store for storing and retrieving course data.
  * it's simply a hash map of course codes to course names.
@@ -127,9 +136,11 @@ class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}
   void loadData();
+  std::vector<Course> getCourses();
+  std::optional<Course> findCourse(const std::string& code);
 
  private:
-  DataStore* dataStore;
+  std::shared_ptr<DataStore> dataStore;
   const std::string filename;
 };
 
@@ -140,9 +151,11 @@ class Menu {
  public:
   void initialize(std::vector<MenuItem>& _menuItems);
   void runMenu();
+  void stop();
 
  private:
   void showMenu();
+  bool running = true;
   std::vector<MenuItem>* menuItems;
 };
 
@@ -156,6 +169,7 @@ class UIController {
   UIController() = default;
   void initialize(App* app);
   int run();
+  void requestExit();
 
  private:
   std::unique_ptr<Menu> menu;
@@ -181,9 +195,9 @@ class App {
 
  private:
   const std::string filename;
-  int exit_code = 1;
   std::unique_ptr<UIController> uIController;
   std::unique_ptr<DataController> dataController;
+  std::unique_ptr<DataPresenter> dataPresenter;
 };
 
 /*
@@ -232,7 +246,7 @@ int main(int argc, char* argv[]) {
 void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuItems; }
 
 void Menu::showMenu() {
-  std::cout << "Menu: " << std::endl;
+  std::cout << "Welcome to the course planner." << std::endl;
   for (const MenuItem& item : *menuItems) {
     std::cout << item.id << ". " << item.displayText << std::endl;
   }
@@ -250,9 +264,9 @@ void Menu::runMenu() {
   }
 
   std::string line;
-  while (true) {
+  while (running) {
     showMenu();
-    std::cout << "Enter your choice: ";
+    std::cout << "What would you like to do? ";
     if (!std::getline(std::cin, line)) continue;
 
     std::stringstream iss(line);
@@ -272,10 +286,12 @@ void Menu::runMenu() {
       }
     }
     if (!validChoice) {
-      std::cerr << "Invalid choice: " << choice << std::endl;
+      std::cerr << choice << " is not a valid option." << std::endl;
     }
   }
 }
+
+void Menu::stop() { running = false; }
 
 /******************************************************************************************
  * App class
@@ -284,6 +300,7 @@ int App::run() {
   // create the data controller and UI controller
   dataController = std::make_unique<DataController>(filename);
   uIController = std::make_unique<UIController>();
+  dataPresenter = std::make_unique<DataPresenter>();
 
   // initialize the  UI controller
   uIController->initialize(this);
@@ -291,16 +308,33 @@ int App::run() {
   // run the UI controller loop
   uIController->run();
 
-  return exit_code;
+  return 0;
 }
 
 void App::actionLoadData() {
   std::cout << "Loading data...\n";
   dataController->loadData();
 }
-void App::actionPrintCourseList() { std::cout << "Printing course list...\n"; }
-void App::actionPrintCourse() { std::cout << "Printing course...\n"; }
-void App::actionExit() { std::cout << "Exiting...\n"; }
+void App::actionPrintCourseList() {
+  std::cout << "Here is a sample schedule:" << std::endl;
+  dataPresenter->displayCourseList(dataController->getCourses());
+}
+void App::actionPrintCourse() {
+  std::string code;
+  std::cout << "What course do you want to know about? ";
+  std::cin >> code;
+  std::optional<Course> course = dataController->findCourse(code);
+  if (course) {
+    dataPresenter->displayCourseDetails(*course);
+  } else {
+    std::cout << "Course not found.\n";
+  }
+  std::cin.ignore();
+}
+void App::actionExit() {
+  std::cout << "Thank you for using the course planner!" << std::endl;
+  uIController->requestExit();
+}
 
 /*****************************************************************************************
  * UIController class
@@ -325,6 +359,8 @@ int UIController::run() {
 
   return 0;
 }
+
+void UIController::requestExit() { menu->stop(); }
 
 /*
  *  FileReader class implementation
@@ -453,13 +489,17 @@ void DataController::loadData() {
 
   std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
-    dataStore = store->get();
+    dataStore = store.value();
     std::cout << status.message << std::endl;
   } else {
     std::cerr << status.message << std::endl;
     return;
   }
 }
+
+std::vector<Course> DataController::getCourses() { return dataStore->getCourseList(); }
+
+std::optional<Course> DataController::findCourse(const std::string& code) { return dataStore->findCourse(code); }
 
 /*
  * DataStore class implementation
@@ -522,4 +562,23 @@ size_t DataStore::hash(const std::string& code) {
     hash = (hash * 31 + static_cast<size_t>(c)) % bucketSize;
   }
   return hash;
+}
+
+/*
+ * DataPresenter class implementation
+ */
+
+void DataPresenter::displayCourseList(const std::vector<Course>& courses) {
+  for (const Course& course : courses) {
+    std::cout << course.courseCode << " - " << course.courseName << std::endl;
+  }
+}
+
+void DataPresenter::displayCourseDetails(const Course& course) {
+  std::cout << course.courseCode << " - " << course.courseName << std::endl;
+  std::cout << "Prerequisites: ";
+  for (const Course& prereq : course.prerequisites) {
+    std::cout << prereq.courseCode << " ";
+  }
+  std::cout << std::endl;
 }
