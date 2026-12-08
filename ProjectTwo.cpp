@@ -9,13 +9,14 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <iterator>
+#include <limits>
 #include <list>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
-
 /*
  * Represents the status of an operation, including whether it was successful and a message.
  */
@@ -106,6 +107,7 @@ class DataStore {
   std::vector<Course> getCourseListSorted();
 
  private:
+  std::string toLower(const std::string& string);
   size_t bucketSize;
   size_t hash(const std::string& code);
   std::vector<Node*> buckets;
@@ -571,10 +573,16 @@ void DataStore::removeCourse(const std::string& code) {
   }
 }
 
+std::string DataStore::toLower(const std::string& string) {
+  std::string lower;
+  std::transform(string.begin(), string.end(), std::back_inserter(lower), ::tolower);
+  return lower;
+}
+
 std::optional<Course> DataStore::findCourse(const std::string& code) {
   Node* node = buckets.at(hash(code));
   while (node != nullptr) {
-    if (node->course.courseCode == code) return node->course;
+    if (toLower(node->course.courseCode) == toLower(code)) return node->course;
     node = node->next;
   }
   return std::nullopt;
@@ -600,7 +608,7 @@ std::vector<Course> DataStore::getCourseListSorted() {
 size_t DataStore::hash(const std::string& code) {
   size_t hash = 0;
   for (char c : code) {
-    hash = (hash * 31 + static_cast<size_t>(c)) % bucketSize;
+    hash = (hash * 31 + static_cast<size_t>(tolower(c))) % bucketSize;
   }
   return hash;
 }
@@ -622,8 +630,12 @@ void DataPresenter::displayCourseList(const std::vector<Course>& courses) {
 void DataPresenter::displayCourseDetails(const Course& course) {
   std::cout << course.courseCode << " - " << course.courseName << std::endl;
   std::cout << "Prerequisites: ";
-  for (const Course& prereq : course.prerequisites) {
-    std::cout << prereq.courseCode << " ";
+  if (course.prerequisites.empty()) {
+    std::cout << "None";
+  } else {
+    for (const Course& prereq : course.prerequisites) {
+      std::cout << prereq.courseCode << " ";
+    }
   }
   std::cout << std::endl;
 }
