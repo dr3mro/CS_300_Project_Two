@@ -286,11 +286,11 @@ int main(int argc, char* argv[]) {
       // Print usage message and exit with success
       printUsage(argv[0]);
       return 0;
-    } else if (std::string(argv[1]) != "-f") {
+    } else if (std::string(argv[1]) != "-f") {  // Invalid option
       std::cerr << "Invalid option: " << argv[1] << std::endl;
       printUsage(argv[0]);
       return 1;
-    } else if (std::string(argv[1]) == "-f") {
+    } else if (std::string(argv[1]) == "-f") {  // No filename provided
       std::cerr << "No filename provided" << std::endl;
       printUsage(argv[0]);
       return 1;
