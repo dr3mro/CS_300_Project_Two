@@ -54,13 +54,16 @@ struct Course {
   Course& operator=(const Course&) = default;  // copy assignment operator
   Course& operator=(Course&&) = default;       // move assignment operator
 
+  // used for case-insensitive string comparisons
   std::string toLower(const std::string& string) const {
     std::string lower;
+    // convert each character to lowercase and append to the result string
     std::transform(string.begin(), string.end(), std::back_inserter(lower),
                    [](unsigned char c) { return std::tolower(c); });
     return lower;
   }
 
+  // convert the course to a detailed string representation
   std::string toDetailedString() const {
     std::stringstream sstream;
     sstream << courseCode << " - " << courseName << std::endl;
@@ -77,6 +80,7 @@ struct Course {
     }
     return sstream.str();
   }
+  // convert the course to a string representation
   std::string toString() const {
     std::stringstream sstream;
     sstream << courseCode << " - " << courseName;
@@ -398,7 +402,7 @@ void App::run() {
  */
 void App::actionLoadData() {
   std::cout << "Loading data...\n";
-  dataController->loadData();
+  dataController->loadData();  // load the data from the CSV file
 }
 
 /*******************************************************************************************
@@ -467,7 +471,7 @@ void UIController::initialize(App* app) {
  ******************************************************************************************/
 void UIController::run() {
   std::cout << std::endl << "Welcome to the course planner." << std::endl;
-  menu->runMenu();
+  menu->runMenu();  // run the menu loop
 }
 
 /******************************************************************************************
@@ -712,10 +716,12 @@ const std::vector<Course*>& DataController::getCourses() {
   // create an empty vector if the data is not loaded (static)
   static const std::vector<Course*> empty;
 
+  // return the empty vector if the data is not loaded
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
     return empty;
   } else {
+    // return the course list from the DataStore
     return dataStore->getCourseList();
   }
 }
@@ -728,6 +734,7 @@ const std::vector<Course*>& DataController::getCourses() {
  ********************************************************************************************/
 std::optional<Course*> DataController::findCourse(const std::string& code) {
   if (!dataLoaded) {
+    // return nullopt if the data is not loaded
     std::cerr << "Data not loaded" << std::endl;
     return std::nullopt;
   }
@@ -742,6 +749,7 @@ std::optional<Course*> DataController::findCourse(const std::string& code) {
 // Destructor: frees the memory used by the hash map buckets
 DataStore::~DataStore() {
   for (Node* node : buckets) {
+    // free the memory used by the nodes in the bucket
     while (node != nullptr) {
       Node* temp = node;
       node = node->next;
@@ -835,7 +843,7 @@ void DataStore::createSortedCourseList() {
  * Purpose: Creates a list of all courses in the hash map
  */
 void DataStore::createCourseList() {
-  coursesList->clear();
+  coursesList->clear();  // clear the sorted courses list
   for (Node* node : buckets) {
     while (node != nullptr) {
       coursesList->push_back(&node->course);
@@ -851,23 +859,33 @@ void DataStore::createCourseList() {
  */
 void DataStore::sort() {
   // QuickSort
-  if (coursesList->size() > 1) {
+  if (coursesList != nullptr && coursesList->size() > 1) {
     quickSort(*coursesList, 0, coursesList->size() - 1);
   }
 }
 /*
  * Purpose: Partitions a vector of Course* for the QuickSort algorithm
+ * Returns:
+ *   - the index of the pivot element
+ * Parameters:
+ *   - courses: the vector of Course* to partition
+ *   - low: the low index of the vector to partition
+ *   - high: the high index of the vector to partition
  */
 
 size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t high) {
+  // Choose the pivot element
   Course* pivot = courses.at(high);
   size_t i = low - 1;
+
+  // Iterate through the vector and swap elements as necessary
   for (size_t j = low; j < high; j++) {
     if (courses.at(j)->courseCode < pivot->courseCode) {
       i++;
       std::swap(courses.at(i), courses.at(j));
     }
   }
+  // Swap the pivot element into its correct position
   std::swap(courses.at(i + 1), courses.at(high));
   return i + 1;
 }
@@ -884,6 +902,7 @@ size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t hi
 void DataStore::quickSort(std::vector<Course*>& courses, size_t low, size_t high) {
   if (low < high) {
     size_t pivot = partition(courses, low, high);
+    // Recursively sort the sub-vectors
     if (pivot > low) quickSort(courses, low, pivot - 1);
     quickSort(courses, pivot + 1, high);
   }
