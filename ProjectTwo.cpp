@@ -5,6 +5,7 @@
  */
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -17,6 +18,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
 /*
  * Represents the status of an operation, including whether it was successful and a message.
  */
@@ -546,7 +548,7 @@ void DataStore::addCourse(const Course& course) {
   Node* node = buckets.at(index);
 
   while (node != nullptr) {
-    if (node->course.courseCode == course.courseCode) {
+    if (toLower(node->course.courseCode) == toLower(course.courseCode)) {
       node->course = course;
       return;
     }
@@ -559,7 +561,7 @@ void DataStore::removeCourse(const std::string& code) {
   Node* node = buckets.at(index);
   Node* prev = nullptr;
   while (node != nullptr) {
-    if (node->course.courseCode == code) {
+    if (toLower(node->course.courseCode) == toLower(code)) {
       if (prev == nullptr) {
         buckets.at(index) = node->next;
       } else {
@@ -608,7 +610,8 @@ std::vector<Course> DataStore::getCourseListSorted() {
 size_t DataStore::hash(const std::string& code) {
   size_t hash = 0;
   for (char c : code) {
-    hash = (hash * 31 + static_cast<size_t>(tolower(c))) % bucketSize;
+    size_t charValue = static_cast<size_t>(std::tolower(static_cast<unsigned char>(c)));
+    hash = (hash * 31 + charValue) % bucketSize;
   }
   return hash;
 }
