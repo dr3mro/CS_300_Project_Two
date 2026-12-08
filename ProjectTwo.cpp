@@ -703,9 +703,9 @@ void DataStore::addCourse(const Course& course) {
 
   Node* node = buckets.at(index);  // get the node at the hash index
 
-  while (node != nullptr) {  // traverse the linked list at the hash index
-    if (node->course == course.courseCode) {
-      node->course = course;
+  while (node != nullptr) {        // traverse the linked list at the hash index
+    if (node->course == course) {  // if the course is found, update it  (compare by course code)
+      node->course = course;       // update the course
       return;
     }
     node = node->next;  // move to the next node
@@ -713,56 +713,95 @@ void DataStore::addCourse(const Course& course) {
   // if the course is not found, add it to the front of the linked list
   buckets.at(index) = new Node{course, buckets.at(index)};
 }
-
+/*
+ * Purpose: Removes a course from the DataStore by course code
+ * Parameters:
+ *   - code: the course code to remove
+ */
 void DataStore::removeCourse(const std::string& code) {
-  size_t index = hash(code);
-  Node* node = buckets.at(index);
+  // find the course by code and remove it from the hash map
+  size_t index = hash(code);       // compute the hash of the course code
+  Node* node = buckets.at(index);  // get the node at the hash index
   Node* prev = nullptr;
-  while (node != nullptr) {
-    if (node->course == code) {
-      if (prev == nullptr) {
+  while (node != nullptr) {      // traverse the linked list at the hash index
+    if (node->course == code) {  // if the course is found, remove it from the linked list
+      if (prev == nullptr) {     // if the course is found at the head of the linked list
         buckets.at(index) = node->next;
       } else {
         prev->next = node->next;
       }
-      delete node;
+      delete node;  // delete the node and free the memory
       return;
     }
-    prev = node;
-    node = node->next;
+    prev = node;        // update the previous node to the current node
+    node = node->next;  // move to the next node in the linked list
   }
 }
 
+/*
+ * Purpose: Finds a course by code in the hash map
+ *
+ * Parameters:
+ *   - code: the course code to find
+ * Returns:
+ *   - an optional pointer to the course if found, std::nullopt otherwise
+ */
 std::optional<Course*> DataStore::findCourse(const std::string& code) {
-  Node* node = buckets.at(hash(code));
+  Node* node = buckets.at(hash(code));  // get the node at the hash index
   while (node != nullptr) {
+    // if the course is found, return a pointer to it
+    // using the equality operator to compare the course code (overloaded)
     if (node->course == code) return &node->course;
-    node = node->next;
+    node = node->next;  // move to the next node in the linked list
   }
   return std::nullopt;
 }
+
+/*
+ * Purpose: Returns a list of all courses in the hash map
+ * Returns:
+ *   - a vector of pointers to all courses
+ */
 std::vector<Course*> DataStore::getCourseList() {
+  // iterate through the hash map and collect all courses
   std::vector<Course*> courses;
+  // iterate through the hash map and collect all courses
   for (Node* node : buckets) {
     while (node != nullptr) {
       courses.push_back(&node->course);
       node = node->next;
     }
   }
+  // return the list of courses
   return courses;
 }
 
+/*
+ * Purpose: Returns a sorted list of all courses in the hash map
+ * Returns:
+ *   - a vector of pointers to all courses, sorted by course code
+ */
 std::vector<Course*> DataStore::getCourseListSorted() {
+  // get the list of courses and sort it by course code
   std::vector<Course*> courses = getCourseList();
+  // sort the list of courses by course code
   std::sort(courses.begin(), courses.end(),
             [](const Course* a, const Course* b) { return a->courseCode < b->courseCode; });
   return courses;
 }
 
+/*
+ * Purpose: Computes the hash of a course code
+ * Returns:
+ *   - the hash value of the course code
+ */
 size_t DataStore::hash(const std::string& code) {
   size_t hash = 0;
+  // iterate over each character in the course code
   for (char c : code) {
+    // convert the character to lowercase and compute its hash value
     size_t charValue = static_cast<size_t>(std::tolower(static_cast<unsigned char>(c)));
+    // update the hash value using the character value
     hash = (hash * 31 + charValue) % bucketSize;
   }
   return hash;
@@ -772,22 +811,35 @@ size_t DataStore::hash(const std::string& code) {
  * DataPresenter class implementation
  */
 
+/*
+ * Purpose: Displays the course list to the user
+ * Returns:
+ *   - void
+ */
 void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
   if (courses.empty()) {
     std::cout << "No courses available. Try to load course first." << std::endl;
     return;
   }
+  // iterate over each course and display its code and name
   for (const Course* course : courses) {
     std::cout << course->courseCode << " - " << course->courseName << std::endl;
   }
 }
 
+/*
+ * Purpose: Displays the course details to the user
+ * Returns:
+ *   - void
+ */
 void DataPresenter::displayCourseDetails(const Course* course) {
   std::cout << course->courseCode << " - " << course->courseName << std::endl;
   std::cout << "Prerequisites: ";
+  // if there are no prerequisites, display "None"
   if (course->prerequisites.empty()) {
     std::cout << "None";
   } else {
+    // iterate over each prerequisite and display its code
     for (const Course& prereq : course->prerequisites) {
       std::cout << prereq.courseCode << " ";
     }
