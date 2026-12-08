@@ -305,7 +305,7 @@ void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuIte
  ******************************************************************************************/
 
 void Menu::showMenu() {
-  std::cout << std::endl << "Welcome to the course planner." << std::endl;
+  std::cout << std::endl << "Menu:" << std::endl;
 
   // Display each menu item with its ID and display text
   for (auto it = menuItems->begin(); it != menuItems->end(); ++it) {
@@ -446,7 +446,10 @@ void UIController::initialize(App* app) {
 /******************************************************************************************
  * Purpose: Runs the UI controller, displaying the menu and handling user input.
  ******************************************************************************************/
-void UIController::run() { menu->runMenu(); }
+void UIController::run() {
+  std::cout << std::endl << "Welcome to the course planner." << std::endl;
+  menu->runMenu();
+}
 
 /******************************************************************************************
  * Purpose: Requests the menu to exit.
@@ -857,4 +860,7 @@ void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
  * Returns:
  *   - void
  */
-void DataPresenter::displayCourseDetails(const Course* course) { std::cout << course->toDetailedString() << std::endl; }
+void DataPresenter::displayCourseDetails(const Course* course) {
+  std::cout << std::endl;
+  std::cout << course->toDetailedString();
+}
