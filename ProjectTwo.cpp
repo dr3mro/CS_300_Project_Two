@@ -20,25 +20,25 @@
 #include <vector>      // std::vector
 
 /*
- * Represents the status of an operation, including whether it was successful and a message.
+ * Purpose: the status of an operation, including whether it was successful and a message.
  */
 struct Status {
-  bool ok{false};
-  std::string message{};
+  bool ok{false};         // Whether the operation was successful.
+  std::string message{};  // The message associated with the status.
 };
 
 /**
- * Represents a CSV file with line count, validity, and loaded status.
+ * Purpose: a CSV file with line count, validity, and loaded status.
  */
 struct Csv {
-  size_t lineCount{};
-  bool isValid{false};
-  std::string fileName{};
-  std::string data{};
+  size_t lineCount{};      // The number of lines in the CSV file.
+  bool isValid{false};     // Whether the CSV file is valid.
+  std::string fileName{};  // The name of the CSV file.
+  std::string data{};      // The data in the CSV file.
 };
 
 /**
- * Represents a course with a course code, name, and prerequisites.
+ * Purpose: a course with a course code, name, and prerequisites.
  * @param courseCode The course code of the course.
  * @param courseName The name of the course.
  * @param prerequisites The prerequisites of the course.
@@ -47,74 +47,87 @@ struct Csv {
 struct Course {
   Course(std::string courseCode, std::string courseName, std::list<Course> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
-  Course() = delete;
-  Course(const Course&) = default;
-  Course(Course&&) = default;
-  Course& operator=(const Course&) = default;
-  Course& operator=(Course&&) = default;
-  std::string courseCode;
-  std::string courseName;
-  std::list<Course> prerequisites;
+  Course() = delete;                           // default constructor
+  Course(const Course&) = default;             // copy constructor
+  Course(Course&&) = default;                  // move constructor
+  Course& operator=(const Course&) = default;  // copy assignment operator
+  Course& operator=(Course&&) = default;       // move assignment operator
+
+  std::string toLower(const std::string& string) const {
+    std::string lower;
+    std::transform(string.begin(), string.end(), std::back_inserter(lower), ::tolower);
+    return lower;
+  }
+
+  // equality operator
+  bool operator==(const Course& other) const { return toLower(courseCode) == toLower(other.courseCode); }
+  bool operator==(const std::string& other) const { return toLower(courseCode) == toLower(other); }
+  bool operator!=(const Course& other) const { return !(*this == other); }
+  bool operator!=(const std::string& other) const { return !(*this == other); }
+
+  std::string courseCode;           // the course code of the course
+  std::string courseName;           // the name of the course
+  std::list<Course> prerequisites;  // the prerequisites of the course
 };
 
 /*
- * Represents a menu item with an ID, display text, and action.
+ * Purpose: a menu item with an ID, display text, and action.
  *
  */
 
 struct MenuItem {
-  MenuItem() = delete;
-  MenuItem(const MenuItem&) = default;
-  MenuItem(MenuItem&&) = default;
-  MenuItem& operator=(const MenuItem&) = default;
-  MenuItem& operator=(MenuItem&&) = default;
+  MenuItem() = delete;                             // default constructor is deleted to prevent default initialization
+  MenuItem(const MenuItem&) = default;             // copy constructor is defaulted to allow copying
+  MenuItem(MenuItem&&) = default;                  // move constructor is defaulted to allow moving
+  MenuItem& operator=(const MenuItem&) = default;  // copy assignment operator is defaulted to allow copying
+  MenuItem& operator=(MenuItem&&) = default;       // move assignment operator is defaulted to allow moving
   MenuItem(size_t _id, const std::string& _displayText, std::function<void()> _action)
       : id(_id), displayText(_displayText), action(_action) {}
-  size_t id;
-  std::string displayText;
-  std::function<void()> action;
+
+  size_t id;                     // the ID of the menu item
+  std::string displayText;       // the display text of the menu item
+  std::function<void()> action;  // the action to perform when the menu item is selected
 };
 
 /*
- * Data Presentation class
+ * Purpose: Displays the course list and course details to the user.
  */
 class DataPresenter {
  public:
-  void displayCourseList(const std::vector<Course>& courses);
-  void displayCourseDetails(const Course& course);
+  void displayCourseList(const std::vector<Course>& courses);  // displays the course list to the user
+  void displayCourseDetails(const Course& course);             // displays the course details to the user
 };
 
 /**
- * Represents a data store for storing and retrieving course data.
+ * Purpose: Represents a data store for storing and retrieving course data.
  * it's simply a hash map of course codes to course names.
  */
 class DataStore {
-  struct Node {
+  struct Node {  // Purpose: a node in the hash map
     Course course;
     Node* next;
   };
 
  public:
   DataStore(size_t bucketSize) : bucketSize(bucketSize) { buckets.resize(bucketSize); }
-  DataStore() = delete;
-  DataStore(const DataStore&) = delete;
-  DataStore(DataStore&&) = delete;
-  DataStore& operator=(const DataStore&) = delete;
-  DataStore& operator=(DataStore&&) = delete;
-  ~DataStore();
+  DataStore() = delete;                             // default constructor is deleted
+  DataStore(const DataStore&) = delete;             // copy constructor is deleted
+  DataStore(DataStore&&) = delete;                  // move constructor is deleted
+  DataStore& operator=(const DataStore&) = delete;  // copy assignment operator is deleted
+  DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
+  ~DataStore();                                     // destructor
 
-  void addCourse(const Course& course);
-  void removeCourse(const std::string& code);
+  void addCourse(const Course& course);        // adds a course to the data store
+  void removeCourse(const std::string& code);  // removes a course from the data store
 
-  std::optional<Course> findCourse(const std::string& code);
-  std::vector<Course> getCourseList();
-  std::vector<Course> getCourseListSorted();
+  std::optional<Course> findCourse(const std::string& code);  // finds a course by code
+  std::vector<Course> getCourseList();                        // returns a list of all courses
+  std::vector<Course> getCourseListSorted();                  // returns a sorted list of all courses
 
  private:
-  std::string toLower(const std::string& string);
-  size_t bucketSize;
-  size_t hash(const std::string& code);
-  std::vector<Node*> buckets;
+  size_t bucketSize;                     // the size of the hash map buckets
+  size_t hash(const std::string& code);  // computes the hash of a course code
+  std::vector<Node*> buckets;            // the hash map buckets
 };
 
 /*
@@ -549,7 +562,7 @@ void DataStore::addCourse(const Course& course) {
   Node* node = buckets.at(index);
 
   while (node != nullptr) {
-    if (toLower(node->course.courseCode) == toLower(course.courseCode)) {
+    if (node->course == course.courseCode) {
       node->course = course;
       return;
     }
@@ -562,7 +575,7 @@ void DataStore::removeCourse(const std::string& code) {
   Node* node = buckets.at(index);
   Node* prev = nullptr;
   while (node != nullptr) {
-    if (toLower(node->course.courseCode) == toLower(code)) {
+    if (node->course == code) {
       if (prev == nullptr) {
         buckets.at(index) = node->next;
       } else {
@@ -576,16 +589,10 @@ void DataStore::removeCourse(const std::string& code) {
   }
 }
 
-std::string DataStore::toLower(const std::string& string) {
-  std::string lower;
-  std::transform(string.begin(), string.end(), std::back_inserter(lower), ::tolower);
-  return lower;
-}
-
 std::optional<Course> DataStore::findCourse(const std::string& code) {
   Node* node = buckets.at(hash(code));
   while (node != nullptr) {
-    if (toLower(node->course.courseCode) == toLower(code)) return node->course;
+    if (node->course == code) return node->course;
     node = node->next;
   }
   return std::nullopt;
