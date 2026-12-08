@@ -154,9 +154,9 @@ class DataStore {
  private:
   // QuickSort
   // partitions a vector of Course* for the QuickSort algorithm
-  size_t partition(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high);
+  size_t partition(std::vector<Course*>& courses, size_t low, size_t high);
   // sorts a vector of Course* using the QuickSort algorithm
-  void quickSort(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high);
+  void quickSort(std::vector<Course*>& courses, size_t low, size_t high);
 
   void createCourseList();  // creates a list of all courses
 
@@ -610,6 +610,8 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
       store->addCourse(course.value());  // Add the course to the store
     }
   }
+  // create the sorted course list
+  store->createSortedCourseList();
   // Check that all prerequisites are in the store
   auto coursesList = store->getCourseList();
   for (auto& course : *coursesList) {
@@ -688,7 +690,6 @@ void DataController::loadData() {
   std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
     dataStore = store.value();
-    dataStore->createSortedCourseList();
     std::cout << status.message << std::endl;
     dataLoaded = true;
   } else {
@@ -702,7 +703,8 @@ void DataController::loadData() {
 std::shared_ptr<std::vector<Course*>> DataController::getCourses() {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
-    return {};
+    return std::make_shared<std::vector<Course*>>();
+    ;
   } else {
     return dataStore->getCourseList();
   }
@@ -838,25 +840,25 @@ void DataStore::createCourseList() {
  *   - a vector of pointers to all courses, sorted by course code
  */
 void DataStore::sort() {
-  // create a copy of the courses list
-  coursesList = std::make_shared<std::vector<Course*>>(coursesList->begin(), coursesList->end());
   // QuickSort
-  quickSort(coursesList, 0, coursesList->size() - 1);
+  if (coursesList->size() > 1) {
+    quickSort(*coursesList, 0, coursesList->size() - 1);
+  }
 }
 /*
  * Purpose: Partitions a vector of Course* for the QuickSort algorithm
  */
 
-size_t DataStore::partition(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high) {
-  Course* pivot = courses->at(high);
+size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t high) {
+  Course* pivot = courses.at(high);
   size_t i = low - 1;
   for (size_t j = low; j < high; j++) {
-    if (courses->at(j)->courseCode < pivot->courseCode) {
+    if (courses.at(j)->courseCode < pivot->courseCode) {
       i++;
-      std::swap(courses->at(i), courses->at(j));
+      std::swap(courses.at(i), courses.at(j));
     }
   }
-  std::swap(courses->at(i + 1), courses->at(high));
+  std::swap(courses.at(i + 1), courses.at(high));
   return i + 1;
 }
 
@@ -869,10 +871,10 @@ size_t DataStore::partition(std::shared_ptr<std::vector<Course*>> courses, size_
  *   - low: the low index of the vector to sort
  *   - high: the high index of the vector to sort
  */
-void DataStore::quickSort(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high) {
+void DataStore::quickSort(std::vector<Course*>& courses, size_t low, size_t high) {
   if (low < high) {
     size_t pivot = partition(courses, low, high);
-    quickSort(courses, low, pivot - 1);
+    if (pivot > low) quickSort(courses, low, pivot - 1);
     quickSort(courses, pivot + 1, high);
   }
 }
