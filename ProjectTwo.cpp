@@ -286,6 +286,14 @@ int main(int argc, char* argv[]) {
       // Print usage message and exit with success
       printUsage(argv[0]);
       return 0;
+    } else if (std::string(argv[1]) != "-f") {
+      std::cerr << "Invalid option: " << argv[1] << std::endl;
+      printUsage(argv[0]);
+      return 1;
+    } else if (std::string(argv[1]) == "-f") {
+      std::cerr << "No filename provided" << std::endl;
+      printUsage(argv[0]);
+      return 1;
     }
   } else if (argc == 3) {
     if (std::string(argv[1]) == "-f") {
@@ -342,8 +350,11 @@ int main(int argc, char* argv[]) {
 
       std::cout << std::endl;                                                   // Blank line before the prompt
       std::cout << "Select an option: " << 1 << "-" << options.size() << ": ";  // Prompt the user to select an option
-      getline(std::cin, line, '\n');                                            // Read the user's input line
-      std::istringstream iss(line);                                             // Parse the user's input line
+      if (!std::getline(std::cin, line)) {
+        std::cout << std::endl << "Thank you for using the course planner!" << std::endl;
+        return 1;
+      };  // Read the user's input line
+      std::istringstream iss(line);  // Parse the user's input line
 
       if (!(iss >> choice) || iss >> extra || choice < 1 || choice > options.size()) {
         std::cerr << "Error: Invalid choice" << std::endl;
@@ -622,6 +633,10 @@ Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
   // reads the file and validates its contents as a CSV
   std::string content = FileReader::readFile(filename, fileStatus);
 
+  if (!fileStatus.ok) {
+    status = fileStatus;
+    return {.lineCount = 0, .isValid = status.ok, .fileName = filename, .data = content};
+  }
   // validates the CSV content
   csvStatus = isValidCsv(content);
 
