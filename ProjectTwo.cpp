@@ -57,7 +57,8 @@ struct Course {
 
   std::string toLower(const std::string& string) const {
     std::string lower;
-    std::transform(string.begin(), string.end(), std::back_inserter(lower), ::tolower);
+    std::transform(string.begin(), string.end(), std::back_inserter(lower),
+                   [](unsigned char c) { return std::tolower(c); });
     return lower;
   }
 
@@ -95,8 +96,8 @@ struct MenuItem {
  ******************************************************************************************/
 class DataPresenter {
  public:
-  void displayCourseList(const std::vector<Course>& courses);  // displays the course list to the user
-  void displayCourseDetails(const Course& course);             // displays the course details to the user
+  void displayCourseList(const std::vector<Course*> courses);  // displays the course list to the user
+  void displayCourseDetails(const Course* course);             // displays the course details to the user
 };
 
 /*******************************************************************************************
@@ -121,9 +122,9 @@ class DataStore {
   void addCourse(const Course& course);        // adds a course to the data store
   void removeCourse(const std::string& code);  // removes a course from the data store
 
-  std::optional<Course> findCourse(const std::string& code);  // finds a course by code
-  std::vector<Course> getCourseList();                        // returns a list of all courses
-  std::vector<Course> getCourseListSorted();                  // returns a sorted list of all courses
+  std::optional<Course*> findCourse(const std::string& code);  // finds a course by code
+  std::vector<Course*> getCourseList();                        // returns a list of all courses
+  std::vector<Course*> getCourseListSorted();                  // returns a sorted list of all courses
 
  private:
   size_t bucketSize;                     // the size of the hash map buckets
@@ -161,8 +162,8 @@ class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}  // constructor
   void loadData();                                                     // loads the CSV data into the DataStore
-  std::vector<Course> getCourses();                                    // returns the list of courses
-  std::optional<Course> findCourse(const std::string& code);           // finds a course by code
+  std::vector<Course*> getCourses();                                   // returns the list of courses
+  std::optional<Course*> findCourse(const std::string& code);          // finds a course by code
 
  private:
   std::shared_ptr<DataStore> dataStore;  // the data store for the courses
@@ -369,8 +370,8 @@ void App::actionLoadData() {
  ******************************************************************************************/
 void App::actionPrintCourseList() {
   std::cout << "Here is a sample schedule:" << std::endl;
-  std::vector<Course> courses = dataController->getCourses();  // get the courses from the data controller
-  dataPresenter->displayCourseList(courses);                   // display the courses
+  std::vector<Course*> courses = dataController->getCourses();  // get the courses from the data controller
+  dataPresenter->displayCourseList(courses);                    // display the courses
 }
 
 /*******************************************************************************************
@@ -380,7 +381,7 @@ void App::actionPrintCourse() {
   std::string code;
   std::cout << "What course do you want to know about? ";
   std::cin >> code;
-  std::optional<Course> course = dataController->findCourse(code);
+  std::optional<Course*> course = dataController->findCourse(code);
   if (course != std::nullopt) {
     dataPresenter->displayCourseDetails(course.value());
   } else {
@@ -543,45 +544,76 @@ Status CsvReader::isValidCsv(const std::string& content) {
   return Status{true, "CSV file is valid"};
 }
 
+/*******************************************************************************************
+ * Purpose: Parses the CSV content into a DataStore
+ *
+ * Parameters:
+ *   csv - The CSV object containing the data to parse
+ *   status - The status object to update with the result of the parse operation
+ *
+ * Returns:
+ *   An optional shared pointer to the DataStore if the parse is successful, std::nullopt otherwise
+ *******************************************************************************************/
 std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
-  std::shared_ptr<DataStore> store = std::make_shared<DataStore>(std::max(csv.lineCount, size_t(1)));
+  // Create a new DataStore with a bucket size based on the number of lines in the CSV
+  // The bucket size is set to twice the number of lines, with a minimum of 37
+  std::shared_ptr<DataStore> store = std::make_shared<DataStore>(std::max(csv.lineCount * 2, size_t(37)));
 
-  std::istringstream in(csv.data);
-  std::string line;
-  while (std::getline(in, line)) {
-    std::optional<Course> course = parseCourse(line);
+  // Parse each line of the CSV into a Course object and add it to the DataStore
+  std::istringstream input(csv.data);                  // Create an input stream from the CSV data
+  std::string line;                                    // Store each line of the CSV
+  while (std::getline(input, line)) {                  // Read each line of the CSV
+    std::optional<Course> course = parseCourse(line);  // Parse the line into a Course object
+    // If the course is valid and not already in the store, add it
     if (course != std::nullopt && store->findCourse(course->courseCode) == std::nullopt) {
-      store->addCourse(course.value());
+      store->addCourse(course.value());  // Add the course to the store
     }
   }
-  for (const auto& course : store->getCourseList()) {
-    for (const auto& prerequisite : course.prerequisites) {
+  // Check that all prerequisites are in the store
+  for (auto& course : store->getCourseList()) {
+    // Check that each prerequisite is in the store
+    for (auto& prerequisite : course->prerequisites) {
+      // If the prerequisite is not in the store, set the status to false and return
       if (prerequisite.courseCode != "" && store->findCourse(prerequisite.courseCode) == std::nullopt) {
-        status.ok = false;
-        status.message = "Error: Prerequisite course not found";
+        status = {false, "Error: Prerequisite course not found"};
         return std::nullopt;
+      } else {
+        prerequisite.courseName = store->findCourse(prerequisite.courseCode).value()->courseName;
+        prerequisite.prerequisites = store->findCourse(prerequisite.courseCode).value()->prerequisites;
       }
     }
   }
-  status.ok = true;
-  status.message = "CSV parsed successfully";
-
+  // If all prerequisites are in the store, set the status to true
+  status = {true, "CSV parsed successfully"};
+  // Return the store
   return store;
 }
 
+/*
+ * Purpose: Parses a raw line into a Course object
+ * Returns: A Course object if the line is valid, std::nullopt otherwise
+ * Parameters:
+ *   - rawline: The raw line to parse
+ */
 std::optional<Course> CsvReader::parseCourse(const std::string& rawline) {
   std::string line = rawline;
+  // Remove the trailing carriage return if present
   if (!line.empty() && line.back() == '\r') line.pop_back();
-  std::vector<std::string> f;
-  std::stringstream ss(line);
-  std::string s;
-  while (std::getline(ss, s, ',')) f.push_back(s);
-  if (f.size() < 2) return std::nullopt;
-  std::list<Course> prerequisites;
-  for (size_t i = 2; i < f.size(); ++i) {
-    if (!f[i].empty()) prerequisites.push_back(Course{f[i], "", {}});
+
+  std::vector<std::string> fields;                                // create a vector to store the fields
+  std::stringstream sstream(line);                                // create a stringstream to parse the line
+  std::string str;                                                // create a string to store each field
+  while (std::getline(sstream, str, ',')) fields.push_back(str);  // parse the line into fields
+  if (fields.size() < 2) return std::nullopt;  // if there are less than 2 fields, return std::nullopt
+  std::list<Course> prerequisites;             // create a list to store the prerequisites
+  for (size_t i = 2; i < fields.size();
+       ++i) {  // iterate over the fields and add non-empty ones to the prerequisites list
+    if (!fields.at(i).empty()) {
+      prerequisites.push_back(Course{fields.at(i), "", {}});
+    }
   }
-  return Course{f[0], f[1], prerequisites};
+  // return the parsed course
+  return Course{fields.at(0), fields.at(1), prerequisites};
 }
 
 /*
@@ -616,7 +648,7 @@ void DataController::loadData() {
   }
 }
 
-std::vector<Course> DataController::getCourses() {
+std::vector<Course*> DataController::getCourses() {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
     return {};
@@ -625,7 +657,7 @@ std::vector<Course> DataController::getCourses() {
   }
 }
 
-std::optional<Course> DataController::findCourse(const std::string& code) {
+std::optional<Course*> DataController::findCourse(const std::string& code) {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
     return std::nullopt;
@@ -680,29 +712,29 @@ void DataStore::removeCourse(const std::string& code) {
   }
 }
 
-std::optional<Course> DataStore::findCourse(const std::string& code) {
+std::optional<Course*> DataStore::findCourse(const std::string& code) {
   Node* node = buckets.at(hash(code));
   while (node != nullptr) {
-    if (node->course == code) return node->course;
+    if (node->course == code) return &node->course;
     node = node->next;
   }
   return std::nullopt;
 }
-std::vector<Course> DataStore::getCourseList() {
-  std::vector<Course> courses;
+std::vector<Course*> DataStore::getCourseList() {
+  std::vector<Course*> courses;
   for (Node* node : buckets) {
     while (node != nullptr) {
-      courses.push_back(node->course);
+      courses.push_back(&node->course);
       node = node->next;
     }
   }
   return courses;
 }
 
-std::vector<Course> DataStore::getCourseListSorted() {
-  std::vector<Course> courses = getCourseList();
+std::vector<Course*> DataStore::getCourseListSorted() {
+  std::vector<Course*> courses = getCourseList();
   std::sort(courses.begin(), courses.end(),
-            [](const Course& a, const Course& b) { return a.courseCode < b.courseCode; });
+            [](const Course* a, const Course* b) { return a->courseCode < b->courseCode; });
   return courses;
 }
 
@@ -719,23 +751,23 @@ size_t DataStore::hash(const std::string& code) {
  * DataPresenter class implementation
  */
 
-void DataPresenter::displayCourseList(const std::vector<Course>& courses) {
+void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
   if (courses.empty()) {
     std::cout << "No courses available. Try to load course first." << std::endl;
     return;
   }
-  for (const Course& course : courses) {
-    std::cout << course.courseCode << " - " << course.courseName << std::endl;
+  for (const Course* course : courses) {
+    std::cout << course->courseCode << " - " << course->courseName << std::endl;
   }
 }
 
-void DataPresenter::displayCourseDetails(const Course& course) {
-  std::cout << course.courseCode << " - " << course.courseName << std::endl;
+void DataPresenter::displayCourseDetails(const Course* course) {
+  std::cout << course->courseCode << " - " << course->courseName << std::endl;
   std::cout << "Prerequisites: ";
-  if (course.prerequisites.empty()) {
+  if (course->prerequisites.empty()) {
     std::cout << "None";
   } else {
-    for (const Course& prereq : course.prerequisites) {
+    for (const Course& prereq : course->prerequisites) {
       std::cout << prereq.courseCode << " ";
     }
   }
