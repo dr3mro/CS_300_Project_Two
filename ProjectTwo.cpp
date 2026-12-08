@@ -3,7 +3,9 @@
  * Date: 2026-12-07
  * SNHU CS300 - 7-1 Submit Project Two
  */
-
+/******************************************************************************************
+ * include of needed headers
+ ******************************************************************************************/
 #include <algorithm>   // std::transform, std::tolower
 #include <cctype>      // std::tolower
 #include <filesystem>  // std::filesystem::path
@@ -19,17 +21,17 @@
 #include <string>      // std::string
 #include <vector>      // std::vector
 
-/*
+/******************************************************************************************
  * Purpose: the status of an operation, including whether it was successful and a message.
- */
+ ******************************************************************************************/
 struct Status {
   bool ok{false};         // Whether the operation was successful.
   std::string message{};  // The message associated with the status.
 };
 
-/**
+/*******************************************************************************************
  * Purpose: a CSV file with line count, validity, and loaded status.
- */
+ ******************************************************************************************/
 struct Csv {
   size_t lineCount{};      // The number of lines in the CSV file.
   bool isValid{false};     // Whether the CSV file is valid.
@@ -37,12 +39,12 @@ struct Csv {
   std::string data{};      // The data in the CSV file.
 };
 
-/**
+/*******************************************************************************************
  * Purpose: a course with a course code, name, and prerequisites.
  * @param courseCode The course code of the course.
  * @param courseName The name of the course.
  * @param prerequisites The prerequisites of the course.
- */
+ ******************************************************************************************/
 
 struct Course {
   Course(std::string courseCode, std::string courseName, std::list<Course> prerequisites)
@@ -59,7 +61,7 @@ struct Course {
     return lower;
   }
 
-  // equality operator
+  // equality and inequality operators
   bool operator==(const Course& other) const { return toLower(courseCode) == toLower(other.courseCode); }
   bool operator==(const std::string& other) const { return toLower(courseCode) == toLower(other); }
   bool operator!=(const Course& other) const { return !(*this == other); }
@@ -70,10 +72,9 @@ struct Course {
   std::list<Course> prerequisites;  // the prerequisites of the course
 };
 
-/*
+/******************************************************************************************
  * Purpose: a menu item with an ID, display text, and action.
- *
- */
+ ******************************************************************************************/
 
 struct MenuItem {
   MenuItem() = delete;                             // default constructor is deleted to prevent default initialization
@@ -89,19 +90,19 @@ struct MenuItem {
   std::function<void()> action;  // the action to perform when the menu item is selected
 };
 
-/*
+/******************************************************************************************
  * Purpose: Displays the course list and course details to the user.
- */
+ ******************************************************************************************/
 class DataPresenter {
  public:
   void displayCourseList(const std::vector<Course>& courses);  // displays the course list to the user
   void displayCourseDetails(const Course& course);             // displays the course details to the user
 };
 
-/**
+/*******************************************************************************************
  * Purpose: Represents a data store for storing and retrieving course data.
  * it's simply a hash map of course codes to course names.
- */
+ ******************************************************************************************/
 class DataStore {
   struct Node {  // Purpose: a node in the hash map
     Course course;
@@ -130,102 +131,103 @@ class DataStore {
   std::vector<Node*> buckets;            // the hash map buckets
 };
 
-/*
- * FileReader class
- */
+/******************************************************************************************
+ * Purpose: reads a CSV file and parses its contents into caller
+ ******************************************************************************************/
 class FileReader {
  public:
-  static Status isValidFile(const std::string& filename);
-  static std::string readFile(const std::string& filename, Status& status);
+  static Status isValidFile(const std::string& filename);  // checks if the file exists and is a regular file
+  static std::string readFile(const std::string& filename,
+                              Status& status);  // reads the file and returns its contents as a string
 };
 
-/*
- * csv file reader
- */
+/******************************************************************************************
+ * Purpose: parses a CSV file into a Csv object
+ ******************************************************************************************/
 class CsvReader {
  public:
-  static Csv readCsvFile(const std::string& filename, Status& status);
-  static Status isValidCsv(const std::string& content);
+  static Csv readCsvFile(const std::string& filename, Status& status);  // reads the CSV file and returns a Csv object
+  static Status isValidCsv(const std::string& content);                 // checks if the CSV content is valid
 
-  static std::optional<std::shared_ptr<DataStore>> parseCsv(const Csv& content, Status& status);
-  static std::optional<Course> parseCourse(const std::string& rawline);
+  static std::optional<std::shared_ptr<DataStore>> parseCsv(const Csv& content,
+                                                            Status& status);  // parses the CSV content into a DataStore
+  static std::optional<Course> parseCourse(const std::string& rawline);       // parses a raw line into a Course object
 };
 
 /* *****************************************************************************************
- * DataController class
+ * Purpose: controls the loading and parsing of CSV data
  *******************************************************************************************/
 class DataController {
  public:
-  DataController(const std::string& filename) : filename(filename) {}
-  void loadData();
-  std::vector<Course> getCourses();
-  std::optional<Course> findCourse(const std::string& code);
+  DataController(const std::string& filename) : filename(filename) {}  // constructor
+  void loadData();                                                     // loads the CSV data into the DataStore
+  std::vector<Course> getCourses();                                    // returns the list of courses
+  std::optional<Course> findCourse(const std::string& code);           // finds a course by code
 
  private:
-  std::shared_ptr<DataStore> dataStore;
-  const std::string filename;
-  bool dataLoaded = false;
+  std::shared_ptr<DataStore> dataStore;  // the data store for the courses
+  const std::string filename;            // the filename of the CSV data
+  bool dataLoaded = false;               // whether the data has been loaded
 };
 
-/**
- * Displays the menu to the user.
- */
+/*******************************************************************************************
+ * Purpose: displays the menu to the user and handles user input
+ ******************************************************************************************/
 class Menu {
  public:
-  void initialize(std::vector<MenuItem>& _menuItems);
-  void runMenu();
-  void stop();
+  void initialize(std::vector<MenuItem>& _menuItems);  // initializes the menu with the given menu items
+  void runMenu();                                      // runs the menu loop
+  void stop();                                         // stops the menu loop
 
  private:
-  void showMenu();
-  bool running = true;
-  std::vector<MenuItem>* menuItems = nullptr;
+  void showMenu();                             // shows the menu to the user
+  bool running = true;                         // whether the menu is running
+  std::vector<MenuItem>* menuItems = nullptr;  // the menu items to display
 };
 
-/**
- * Manages the user interface.
- */
+/*******************************************************************************************
+ * Purpose: Manages the user interface.
+ ******************************************************************************************/
 
-class App;
+class App;  // forward declaration
 class UIController {
  public:
-  UIController() = default;
-  void initialize(App* app);
-  int run();
-  void requestExit();
+  UIController() = default;   // default constructor
+  void initialize(App* app);  // initializes the UI controller with the given app
+  int run();                  // runs the UI controller
+  void requestExit();         // requests the menu to exit
 
  private:
-  std::unique_ptr<Menu> menu;
-  std::vector<MenuItem> menuItems;
+  std::unique_ptr<Menu> menu;       // the menu to display
+  std::vector<MenuItem> menuItems;  // the menu items to display
 };
 
-/*
- *
- *
- */
+/******************************************************************************************
+ * Purpose: The main application class.
+ ******************************************************************************************/
 class App {
-  friend class UIController;
+  friend class UIController;  // allows UIController to access private members of App
 
  public:
-  App(const std::string& filename) : filename(filename) {}
-  int run();  // this is the main entry point
+  App(const std::string& filename) : filename(filename) {}  // constructor
+  int run();                                                // this is the main entry point
 
  private:
-  void actionLoadData();
-  void actionPrintCourseList();
-  void actionPrintCourse();
-  void actionExit();
+  void actionLoadData();         // loads the data from the file
+  void actionPrintCourseList();  // prints the list of courses
+  void actionPrintCourse();      // prints the details of a course
+  void actionExit();             // exits the application
 
  private:
-  const std::string filename;
-  std::unique_ptr<UIController> uIController;
-  std::unique_ptr<DataController> dataController;
-  std::unique_ptr<DataPresenter> dataPresenter;
+  const std::string filename;                      // the filename of the CSV data
+  std::unique_ptr<UIController> uIController;      // the user interface controller
+  std::unique_ptr<DataController> dataController;  // the data controller
+  std::unique_ptr<DataPresenter> dataPresenter;    // the data presenter
 };
 
-/*
- *
- */
+/******************************************************************************************
+ * Purpose: ( MAIN )Entry point of the application.
+ ******************************************************************************************/
 int main(int argc, char* argv[]) {
   // Check if the user requested help
   if (argc == 2 && (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help")) {
@@ -259,10 +261,10 @@ int main(int argc, char* argv[]) {
   return status;
 }
 
-/*
- * IMPLEMENTATION
- */
-/*********************************************************** */
+/******************************************************************************************
+ *                                        IMPLEMENTATION                                  *
+ ******************************************************************************************/
+
 /*
  * Menu class
  */
