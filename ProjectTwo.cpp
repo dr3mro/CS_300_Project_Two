@@ -194,7 +194,7 @@ class UIController {
  public:
   UIController() = default;   // default constructor
   void initialize(App* app);  // initializes the UI controller with the given app
-  int run();                  // runs the UI controller
+  void run();                 // runs the UI controller
   void requestExit();         // requests the menu to exit
 
  private:
@@ -266,20 +266,20 @@ int main(int argc, char* argv[]) {
  *                                        IMPLEMENTATION                                  *
  ******************************************************************************************/
 
-/*
+/******************************************************************************************
  * Purpose: Initializes the menu with the given menu items.
  *
  * Parameters:
  *   _menuItems: The menu items to display.
- */
+ ******************************************************************************************/
 void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuItems; }
 
-/*
+/******************************************************************************************
  * Purpose: Displays the menu to the user.
  *
  * Parameters:
  *   None.
- */
+ ******************************************************************************************/
 
 void Menu::showMenu() {
   std::cout << std::endl << "Welcome to the course planner." << std::endl;
@@ -291,12 +291,12 @@ void Menu::showMenu() {
   std::cout << std::endl;
 }
 
-/*
+/******************************************************************************************
  * Purpose: Runs the menu loop, showing the menu and handling user input.
  *
  * Parameters:
  *   None.
- */
+ ******************************************************************************************/
 void Menu::runMenu() {
   // Run the menu loop until the user chooses to quit
   bool validChoice = false;                          // Flag to indicate a valid menu choice
@@ -353,60 +353,84 @@ void App::run() {
   uIController->run();
 }
 
+/*******************************************************************************************
+ * menu actions
+ ******************************************************************************************/
+/**
+ * Loads the data from the CSV file.
+ */
 void App::actionLoadData() {
   std::cout << "Loading data...\n";
   dataController->loadData();
 }
+
+/*******************************************************************************************
+ * Prints the list of courses.
+ ******************************************************************************************/
 void App::actionPrintCourseList() {
   std::cout << "Here is a sample schedule:" << std::endl;
-  dataPresenter->displayCourseList(dataController->getCourses());
+  std::vector<Course> courses = dataController->getCourses();  // get the courses from the data controller
+  dataPresenter->displayCourseList(courses);                   // display the courses
 }
+
+/*******************************************************************************************
+ * Prints the details of a course.
+ ******************************************************************************************/
 void App::actionPrintCourse() {
   std::string code;
   std::cout << "What course do you want to know about? ";
   std::cin >> code;
   std::optional<Course> course = dataController->findCourse(code);
-  if (course) {
-    dataPresenter->displayCourseDetails(*course);
+  if (course != std::nullopt) {
+    dataPresenter->displayCourseDetails(course.value());
   } else {
-    std::cout << "Course not found.\n";
+    std::cout << "Course not found." << std::endl;
   }
   std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
+
+/*******************************************************************************************
+ * Exits the application.
+ *****************************************************************************************/
 void App::actionExit() {
   std::cout << "Thank you for using the course planner!" << std::endl;
-  uIController->requestExit();
+  uIController->requestExit();  // requests the menu to exit loop
 }
 
 /*****************************************************************************************
  * UIController class
  ******************************************************************************************/
 void UIController::initialize(App* app) {
+  // Initialize the menu items
   MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", std::bind(&App::actionLoadData, app));
   MenuItem menuItem2 = MenuItem(2, "Print Course List.", std::bind(&App::actionPrintCourseList, app));
   MenuItem menuItem3 = MenuItem(3, "Print Course.", std::bind(&App::actionPrintCourse, app));
   MenuItem menuItem4 = MenuItem(9, "Exit.", std::bind(&App::actionExit, app));
 
+  // Add the menu items to the menu
   menuItems.push_back(menuItem1);
   menuItems.push_back(menuItem2);
   menuItems.push_back(menuItem3);
   menuItems.push_back(menuItem4);
 
+  // Initialize the menu
   menu = std::make_unique<Menu>();
   menu->initialize(menuItems);
 }
+/******************************************************************************************
+ * Purpose: Runs the UI controller, displaying the menu and handling user input.
+ ******************************************************************************************/
+void UIController::run() { menu->runMenu(); }
 
-int UIController::run() {
-  menu->runMenu();
-
-  return 0;
-}
-
+/******************************************************************************************
+ * Purpose: Requests the menu to exit.
+ ******************************************************************************************/
 void UIController::requestExit() { menu->stop(); }
 
-/*
- *  FileReader class implementation
- */
+/******************************************************************************************
+ * Purpose: Validates if the given filename is a valid file.
+ * Returns: A Status object indicating whether the file is valid and the associated message.
+ ******************************************************************************************/
 Status FileReader::isValidFile(const std::string& filename) {
   Status status;
 
