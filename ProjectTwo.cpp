@@ -4,20 +4,20 @@
  * SNHU CS300 - 7-1 Submit Project Two
  */
 
-#include <algorithm>
-#include <cctype>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
-#include <iterator>
-#include <limits>
-#include <list>
-#include <memory>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <vector>
+#include <algorithm>   // std::transform, std::tolower
+#include <cctype>      // std::tolower
+#include <filesystem>  // std::filesystem::path
+#include <fstream>     // std::ifstream
+#include <functional>  // std::function
+#include <iostream>    // std::cout, std::endl
+#include <iterator>    // std::back_inserter
+#include <limits>      // std::numeric_limits
+#include <list>        // std::list
+#include <memory>      // std::unique_ptr
+#include <optional>    // std::optional
+#include <sstream>     // std::stringstream
+#include <string>      // std::string
+#include <vector>      // std::vector
 
 /*
  * Represents the status of an operation, including whether it was successful and a message.
@@ -27,10 +27,12 @@ struct Status {
   std::string message{};
 };
 
+/**
+ * Represents a CSV file with line count, validity, and loaded status.
+ */
 struct Csv {
   size_t lineCount{};
   bool isValid{false};
-  bool isLoaded{false};
   std::string fileName{};
   std::string data{};
 };
@@ -414,7 +416,6 @@ Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
   return {
       .lineCount = lineCount,
       .isValid = status.ok,
-      .isLoaded = false,
       .fileName = filename,
       .data = content,
   };
