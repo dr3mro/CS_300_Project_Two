@@ -400,6 +400,9 @@ void App::actionExit() {
 /*****************************************************************************************
  * UIController class
  ******************************************************************************************/
+/*******************************************************************************************
+ * Initializes the UI controller with the given app.
+ *******************************************************************************************/
 void UIController::initialize(App* app) {
   // Initialize the menu items
   MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", std::bind(&App::actionLoadData, app));
@@ -429,12 +432,17 @@ void UIController::requestExit() { menu->stop(); }
 
 /******************************************************************************************
  * Purpose: Validates if the given filename is a valid file.
+ * Parameters:
+ *   - filename: The path of the file to validate.
  * Returns: A Status object indicating whether the file is valid and the associated message.
  ******************************************************************************************/
 Status FileReader::isValidFile(const std::string& filename) {
   Status status;
 
+  // create a path object from the filename
   std::filesystem::path path = std::filesystem::path(filename);
+
+  // Checks if the file exists and is a regular file.
   if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
     status = {true, "File is valid."};
   } else {
@@ -442,33 +450,61 @@ Status FileReader::isValidFile(const std::string& filename) {
   }
   return status;
 }
-
+/*******************************************************************************************
+ * Purpose: Reads the contents of a file and returns it as a string.
+ * Parameters:
+ *   - filename: The path of the file to read.
+ *   - status: A Status object to store the result of the operation.
+ * Returns: The contents of the file as a string, or an empty string if the file is invalid.
+ */
 std::string FileReader::readFile(const std::string& filename, Status& status) {
-  status = isValidFile(filename);
-  if (!status.ok) {
+  status = isValidFile(filename);  // validates the file and updates the status
+  if (!status.ok) {                // if the file is invalid, return an empty string
     return std::string();
   }
+
+  // reads the file and returns its contents as a string
   std::stringstream ss;
   std::string line;
   std::ifstream file(filename);
-  while (std::getline(file, line)) {
+  while (std::getline(file, line)) {  // reads each line of the file and appends it to the stringstream
     ss << line << std::endl;
   }
-  status = {true, "File read successfully"};
-  return ss.str();
+  status = {true, "File read successfully"};  // updates the status to indicate success
+  return ss.str();                            // returns the contents of the file as a string
 }
 
-/*
+/*******************************************************************************************
  * CsvReader class implementation
- */
+ *******************************************************************************************/
+
+/*******************************************************************************************
+ * Purpose : Reads the CSV file and returns a Csv object.
+ * Parameters :
+ *   - filename: The name of the CSV file to read.
+ *   - status: The status of the operation.
+ * Returns : A Csv object containing the parsed CSV data.
+ *******************************************************************************************/
 Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
-  Status fileStatus;
-  Status csvStatus;
+  Status fileStatus;  // declares the status of the file read operation
+  Status csvStatus;   // declares the status of the CSV validation operation
+
+  // reads the file and validates its contents as a CSV
   std::string content = FileReader::readFile(filename, fileStatus);
+
+  // validates the CSV content
   csvStatus = isValidCsv(content);
+
+  // updates the status of the operation
   status.ok = fileStatus.ok && csvStatus.ok;
+
+  // updates the status message
   status.message = fileStatus.message + "\n" + csvStatus.message;
+
+  // counts the number of lines in the CSV content
   size_t lineCount = static_cast<size_t>(std::count(content.begin(), content.end(), '\n'));
+
+  // returns the parsed CSV data
   return {
       .lineCount = lineCount,
       .isValid = status.ok,
@@ -477,21 +513,33 @@ Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
   };
 }
 
+/*******************************************************************************************
+ * Purpose: Validates the CSV content.
+ * Returns: A Status object indicating whether the CSV is valid or not.
+ *
+ * Parameters:
+ *   content - The CSV content to validate.
+ *******************************************************************************************/
 Status CsvReader::isValidCsv(const std::string& content) {
-  std::istringstream in(content);
-  std::string line;
+  // Checks if the CSV content is valid by parsing it line by line.
+  std::istringstream in(content);  // creates a string stream from the CSV content
+  std::string line;                // holds each line of the CSV content
 
   while (std::getline(in, line)) {
-    if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line.empty()) continue;  // skip blank lines
+    if (!line.empty() && line.back() == '\r') line.pop_back();  // remove trailing carriage return
+    if (line.empty()) continue;                                 // skip blank lines
 
-    std::vector<std::string> f;
-    std::stringstream ss(line);
-    std::string s;
-    while (std::getline(ss, s, ',')) f.push_back(s);
+    std::vector<std::string> fields;  // holds each field of the CSV line
+    std::stringstream sstream(line);
+    std::string str;
+    // Parse the line into fields using a comma as the delimiter
+    while (std::getline(sstream, str, ',')) fields.push_back(str);
 
-    if (f.size() < 2 || f[0].empty() || f[1].empty()) return Status{false, "Error: Invalid CSV file"};
+    // Check if the line has at least two fields and neither is empty
+    if (fields.size() < 2 || fields.at(0).empty() || fields.at(1).empty())
+      return Status{false, "Error: Invalid CSV file"};
   }
+  // Return success status if the CSV file is valid
   return Status{true, "CSV file is valid"};
 }
 
