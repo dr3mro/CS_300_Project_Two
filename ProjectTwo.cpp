@@ -133,7 +133,9 @@ class DataStore {
   };
 
  public:
-  DataStore(size_t bucketSize) : bucketSize(bucketSize) { buckets.resize(bucketSize); }
+  DataStore(size_t bucketSize) : bucketSize(bucketSize), coursesList(std::make_shared<std::vector<Course*>>()) {
+    buckets.resize(bucketSize);
+  }
   DataStore() = delete;                             // default constructor is deleted
   DataStore(const DataStore&) = delete;             // copy constructor is deleted
   DataStore(DataStore&&) = delete;                  // move constructor is deleted
@@ -145,13 +147,26 @@ class DataStore {
   void removeCourse(const std::string& code);  // removes a course from the data store
 
   std::optional<Course*> findCourse(const std::string& code);  // finds a course by code
-  std::vector<Course*> getCourseList();                        // returns a list of all courses
-  std::vector<Course*> getCourseListSorted();                  // returns a sorted list of all courses
+  std::shared_ptr<std::vector<Course*>> getCourseList();       // returns a list of all courses
+
+  void createSortedCourseList();  // creates a sorted list of all courses
 
  private:
-  size_t bucketSize;                     // the size of the hash map buckets
-  size_t hash(const std::string& code);  // computes the hash of a course code
-  std::vector<Node*> buckets;            // the hash map buckets
+  // QuickSort
+  // partitions a vector of Course* for the QuickSort algorithm
+  size_t partition(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high);
+  // sorts a vector of Course* using the QuickSort algorithm
+  void quickSort(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high);
+
+  void createCourseList();  // creates a list of all courses
+
+  void sort();  // sorts the list of all courses
+
+  // private variables
+  size_t bucketSize;                                  // the size of the hash map buckets
+  size_t hash(const std::string& code);               // computes the hash of a course code
+  std::vector<Node*> buckets;                         // the hash map buckets
+  std::shared_ptr<std::vector<Course*>> coursesList;  // the sorted list of courses
 };
 
 /******************************************************************************************
@@ -184,7 +199,7 @@ class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}  // constructor
   void loadData();                                                     // loads the CSV data into the DataStore
-  std::vector<Course*> getCourses();                                   // returns the list of courses
+  std::shared_ptr<std::vector<Course*>> getCourses();                  // returns the list of courses
   std::optional<Course*> findCourse(const std::string& code);          // finds a course by code
 
  private:
@@ -392,8 +407,9 @@ void App::actionLoadData() {
  ******************************************************************************************/
 void App::actionPrintCourseList() {
   std::cout << "Here is a sample schedule:" << std::endl;
-  std::vector<Course*> courses = dataController->getCourses();  // get the courses from the data controller
-  dataPresenter->displayCourseList(courses);                    // display the courses
+  std::shared_ptr<std::vector<Course*>> courses =
+      dataController->getCourses();            // get the courses from the data controller
+  dataPresenter->displayCourseList(*courses);  // display the courses
 }
 
 /*******************************************************************************************
@@ -595,7 +611,8 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
     }
   }
   // Check that all prerequisites are in the store
-  for (auto& course : store->getCourseList()) {
+  auto coursesList = store->getCourseList();
+  for (auto& course : *coursesList) {
     // Check that each prerequisite is in the store
     for (auto& prerequisite : course->prerequisites) {
       std::optional<Course*> prerequisite_course = store->findCourse(prerequisite.courseCode);
@@ -671,6 +688,7 @@ void DataController::loadData() {
   std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
     dataStore = store.value();
+    dataStore->createSortedCourseList();
     std::cout << status.message << std::endl;
     dataLoaded = true;
   } else {
@@ -681,12 +699,12 @@ void DataController::loadData() {
 }
 
 // Returns the list of courses in the DataStore
-std::vector<Course*> DataController::getCourses() {
+std::shared_ptr<std::vector<Course*>> DataController::getCourses() {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
     return {};
   } else {
-    return dataStore->getCourseListSorted();
+    return dataStore->getCourseList();
   }
 }
 
@@ -785,23 +803,33 @@ std::optional<Course*> DataStore::findCourse(const std::string& code) {
 }
 
 /*
- * Purpose: Returns a list of all courses in the hash map
+ * Purpose: Returns a list of all courses in the hash map sorted as a vector of pointers
  * Returns:
  *   - a vector of pointers to all courses
  */
-std::vector<Course*> DataStore::getCourseList() {
-  // iterate through the hash map and collect all courses
-  std::vector<Course*> courses;
-  // iterate through the hash map and collect all courses
+std::shared_ptr<std::vector<Course*>> DataStore::getCourseList() { return coursesList; }
+
+/*
+ * Purpose: Creates a sorted list of all courses in the hash map
+ */
+void DataStore::createSortedCourseList() {
+  // update the sorted courses list with all courses from the hash map
+  createCourseList();
+  // sort the sorted courses list
+  sort();
+}
+
+/*
+ * Purpose: Creates a list of all courses in the hash map
+ */
+void DataStore::createCourseList() {
+  coursesList->clear();
   for (Node* node : buckets) {
-    // iterate through the linked list at this bucket
     while (node != nullptr) {
-      courses.push_back(&node->course);
+      coursesList->push_back(&node->course);
       node = node->next;
     }
   }
-  // return the list of courses
-  return courses;
 }
 
 /*
@@ -809,13 +837,44 @@ std::vector<Course*> DataStore::getCourseList() {
  * Returns:
  *   - a vector of pointers to all courses, sorted by course code
  */
-std::vector<Course*> DataStore::getCourseListSorted() {
-  // get the list of courses and sort it by course code
-  std::vector<Course*> courses = getCourseList();
-  // sort the list of courses by course code
-  std::sort(courses.begin(), courses.end(),
-            [](const Course* a, const Course* b) { return a->courseCode < b->courseCode; });
-  return courses;
+void DataStore::sort() {
+  // create a copy of the courses list
+  coursesList = std::make_shared<std::vector<Course*>>(coursesList->begin(), coursesList->end());
+  // QuickSort
+  quickSort(coursesList, 0, coursesList->size() - 1);
+}
+/*
+ * Purpose: Partitions a vector of Course* for the QuickSort algorithm
+ */
+
+size_t DataStore::partition(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high) {
+  Course* pivot = courses->at(high);
+  size_t i = low - 1;
+  for (size_t j = low; j < high; j++) {
+    if (courses->at(j)->courseCode < pivot->courseCode) {
+      i++;
+      std::swap(courses->at(i), courses->at(j));
+    }
+  }
+  std::swap(courses->at(i + 1), courses->at(high));
+  return i + 1;
+}
+
+/*
+ * Purpose: Sorts a vector of Course* using the QuickSort algorithm
+ * Returns:
+ *   - void
+ * Parameters:
+ *   - courses: the vector of Course* to sort
+ *   - low: the low index of the vector to sort
+ *   - high: the high index of the vector to sort
+ */
+void DataStore::quickSort(std::shared_ptr<std::vector<Course*>> courses, size_t low, size_t high) {
+  if (low < high) {
+    size_t pivot = partition(courses, low, high);
+    quickSort(courses, low, pivot - 1);
+    quickSort(courses, pivot + 1, high);
+  }
 }
 
 /*
