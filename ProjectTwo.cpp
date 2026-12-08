@@ -574,12 +574,13 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
     // Check that each prerequisite is in the store
     for (auto& prerequisite : course->prerequisites) {
       // If the prerequisite is not in the store, set the status to false and return
-      if (prerequisite.courseCode != "" && store->findCourse(prerequisite.courseCode) == std::nullopt) {
+      std::optional<Course*> prerequisite_course = store->findCourse(prerequisite.courseCode);
+      if (prerequisite_course != std::nullopt) {
+        prerequisite.courseName = prerequisite_course.value()->courseName;
+        prerequisite.prerequisites = prerequisite_course.value()->prerequisites;
+      } else {
         status = {false, "Error: Prerequisite course not found"};
         return std::nullopt;
-      } else {
-        prerequisite.courseName = store->findCourse(prerequisite.courseCode).value()->courseName;
-        prerequisite.prerequisites = store->findCourse(prerequisite.courseCode).value()->prerequisites;
       }
     }
   }
@@ -589,12 +590,12 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   return store;
 }
 
-/*
+/********************************************************************************************
  * Purpose: Parses a raw line into a Course object
  * Returns: A Course object if the line is valid, std::nullopt otherwise
  * Parameters:
  *   - rawline: The raw line to parse
- */
+ ********************************************************************************************/
 std::optional<Course> CsvReader::parseCourse(const std::string& rawline) {
   std::string line = rawline;
   // Remove the trailing carriage return if present
@@ -609,33 +610,37 @@ std::optional<Course> CsvReader::parseCourse(const std::string& rawline) {
   for (size_t i = 2; i < fields.size();
        ++i) {  // iterate over the fields and add non-empty ones to the prerequisites list
     if (!fields.at(i).empty()) {
-      prerequisites.push_back(Course{fields.at(i), "", {}});
+      prerequisites.push_back(
+          Course{fields.at(i), "", {}});  // here we add a parsed prerequisite course to the list as a placeholder and
+      // in the next step we will fill in the details of the prerequisite course
     }
   }
   // return the parsed course
   return Course{fields.at(0), fields.at(1), prerequisites};
 }
 
-/*
+/********************************************************************************************
  * DataController class implementation
- */
+ ********************************************************************************************/
 
+/********************************************************************************************
+ * Purpose: Loads the CSV data into the DataStore
+ ********************************************************************************************/
 void DataController::loadData() {
   Status status;
   // Read the CSV file and validate its contents
   Csv csv{};
 
   csv = CsvReader::readCsvFile(filename, status);
-
+  // Check if the CSV file was read successfully
   if (!status.ok) {
     std::cerr << status.message << std::endl;
-    dataLoaded = false;
     return;
   } else {
     std::cout << status.message << std::endl;
-    dataLoaded = true;
   }
 
+  // Parse the CSV data into a DataStore
   std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
     dataStore = store.value();
@@ -648,6 +653,7 @@ void DataController::loadData() {
   }
 }
 
+// Returns the list of courses in the DataStore
 std::vector<Course*> DataController::getCourses() {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
@@ -657,18 +663,26 @@ std::vector<Course*> DataController::getCourses() {
   }
 }
 
+/********************************************************************************************
+ * Purpose: Finds a course by code in the DataStore
+ * Returns: An optional pointer to the course if found, std::nullopt otherwise
+ * Parameters:
+ *   - code: the course code to search for
+ ********************************************************************************************/
 std::optional<Course*> DataController::findCourse(const std::string& code) {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
     return std::nullopt;
   }
+  // Find the course by code in the DataStore
   return dataStore->findCourse(code);
 }
 
-/*
+/********************************************************************************************
  * DataStore class implementation
- */
+ ********************************************************************************************/
 
+// Destructor: frees the memory used by the hash map buckets
 DataStore::~DataStore() {
   for (Node* node : buckets) {
     while (node != nullptr) {
@@ -679,20 +693,27 @@ DataStore::~DataStore() {
   }
 }
 
+/********************************************************************************************
+ * Purpose: Adds a course to the DataStore
+ * Parameters:
+ *   - course: the course to add
+ ********************************************************************************************/
 void DataStore::addCourse(const Course& course) {
-  size_t index = hash(course.courseCode);
+  size_t index = hash(course.courseCode);  // compute the hash of the course code
 
-  Node* node = buckets.at(index);
+  Node* node = buckets.at(index);  // get the node at the hash index
 
-  while (node != nullptr) {
+  while (node != nullptr) {  // traverse the linked list at the hash index
     if (node->course == course.courseCode) {
       node->course = course;
       return;
     }
-    node = node->next;
+    node = node->next;  // move to the next node
   }
+  // if the course is not found, add it to the front of the linked list
   buckets.at(index) = new Node{course, buckets.at(index)};
 }
+
 void DataStore::removeCourse(const std::string& code) {
   size_t index = hash(code);
   Node* node = buckets.at(index);
