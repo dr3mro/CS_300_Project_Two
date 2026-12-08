@@ -309,6 +309,14 @@ int main(int argc, char* argv[]) {
         return 1;
       }
     }
+  } else if (argc > 3) {
+    std::cerr << "Invalid command line arguments: [";
+    for (int i = 3; i < argc; ++i) {
+      std::cerr << " " << argv[i];
+    }
+    std::cerr << " ]" << std::endl;
+    printUsage(argv[0]);
+    return 1;
   }
   // prompt user to provide a filename or select from a list
   // if no filename is provided, prompt the user to select from a list of available files
@@ -353,7 +361,7 @@ int main(int argc, char* argv[]) {
       if (!std::getline(std::cin, line)) {
         std::cout << std::endl << "Thank you for using the course planner!" << std::endl;
         return 1;
-      };  // Read the user's input line
+      }  // Read the user's input line
       std::istringstream iss(line);  // Parse the user's input line
 
       if (!(iss >> choice) || iss >> extra || choice < 1 || choice > options.size()) {
