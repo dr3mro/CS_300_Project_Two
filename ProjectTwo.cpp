@@ -173,7 +173,7 @@ class DataStore {
 };
 
 /******************************************************************************************
- * Purpose: reads a CSV file and parses its contents into caller
+ * Purpose: This class reads a file and parses its contents into a std::string.
  ******************************************************************************************/
 class FileReader {
  public:
