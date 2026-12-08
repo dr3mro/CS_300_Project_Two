@@ -573,12 +573,12 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   for (auto& course : store->getCourseList()) {
     // Check that each prerequisite is in the store
     for (auto& prerequisite : course->prerequisites) {
-      // If the prerequisite is not in the store, set the status to false and return
       std::optional<Course*> prerequisite_course = store->findCourse(prerequisite.courseCode);
-      if (prerequisite_course != std::nullopt) {
+      if (prerequisite_course !=
+          std::nullopt) {  // If the prerequisite is in the store, update its name and prerequisites
         prerequisite.courseName = prerequisite_course.value()->courseName;
         prerequisite.prerequisites = prerequisite_course.value()->prerequisites;
-      } else {
+      } else {  // If the prerequisite is not in the store, set the status to false and return
         status = {false, "Error: Prerequisite course not found"};
         return std::nullopt;
       }
