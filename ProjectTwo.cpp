@@ -136,9 +136,7 @@ class DataStore {
   };
 
  public:
-  DataStore(size_t bucketSize) : bucketSize(bucketSize), coursesList(std::make_shared<std::vector<Course*>>()) {
-    buckets.resize(bucketSize);
-  }
+  DataStore(size_t bucketSize) : bucketSize(bucketSize) { buckets.resize(bucketSize); }
   DataStore() = delete;                             // default constructor is deleted
   DataStore(const DataStore&) = delete;             // copy constructor is deleted
   DataStore(DataStore&&) = delete;                  // move constructor is deleted
@@ -166,10 +164,10 @@ class DataStore {
   void sort();  // sorts the list of all courses
 
   // private variables
-  size_t bucketSize;                                  // the size of the hash map buckets
-  size_t hash(const std::string& code);               // computes the hash of a course code
-  std::vector<Node*> buckets;                         // the hash map buckets
-  std::shared_ptr<std::vector<Course*>> coursesList;  // the sorted list of courses
+  size_t bucketSize;                     // the size of the hash map buckets
+  size_t hash(const std::string& code);  // computes the hash of a course code
+  std::vector<Node*> buckets;            // the hash map buckets
+  std::vector<Course*> coursesList;      // the sorted list of courses
 };
 
 /******************************************************************************************
@@ -190,7 +188,7 @@ class CsvReader {
   static Csv readCsvFile(const std::string& filename, Status& status);  // reads the CSV file and returns a Csv object
   static Status isValidCsv(const std::string& content);                 // checks if the CSV content is valid
 
-  static std::optional<std::shared_ptr<DataStore>> parseCsv(const Csv& content,
+  static std::optional<std::unique_ptr<DataStore>> parseCsv(const Csv& content,
                                                             Status& status);  // parses the CSV content into a DataStore
   static std::optional<Course> parseCourse(const std::string& rawline);       // parses a raw line into a Course object
 };
@@ -206,7 +204,7 @@ class DataController {
   std::optional<Course*> findCourse(const std::string& code);          // finds a course by code
 
  private:
-  std::shared_ptr<DataStore> dataStore;  // the data store for the courses
+  std::unique_ptr<DataStore> dataStore;  // the data store for the courses
   const std::string filename;            // the filename of the CSV data
   bool dataLoaded = false;               // whether the data has been loaded
 };
@@ -712,10 +710,10 @@ Status CsvReader::isValidCsv(const std::string& content) {
  * Returns:
  *   An optional shared pointer to the DataStore if the parse is successful, std::nullopt otherwise
  *******************************************************************************************/
-std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
+std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
   // Create a new DataStore with a bucket size based on the number of lines in the CSV
   // The bucket size is set to twice the number of lines, with a minimum of 37
-  std::shared_ptr<DataStore> store = std::make_shared<DataStore>(std::max(csv.lineCount * 2, size_t(37)));
+  auto store = std::make_unique<DataStore>(std::max(csv.lineCount * 2, size_t(37)));
 
   // Parse each line of the CSV into a Course object and add it to the DataStore
   std::istringstream input(csv.data);                  // Create an input stream from the CSV data
@@ -804,9 +802,9 @@ void DataController::loadData() {
   }
 
   // Parse the CSV data into a DataStore
-  std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
+  std::optional<std::unique_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
-    dataStore = store.value();
+    dataStore = std::move(store.value());
     std::cout << status.message << std::endl;
     dataLoaded = true;
   } else {
@@ -943,7 +941,7 @@ std::optional<Course*> DataStore::findCourse(const std::string& code) {
  * Returns:
  *   - a vector of pointers to all courses
  *********************************************************************************************/
-const std::vector<Course*>& DataStore::getCourseList() { return *coursesList; }
+const std::vector<Course*>& DataStore::getCourseList() { return coursesList; }
 
 /*********************************************************************************************
  * Purpose: Creates a sorted list of all courses in the hash map
@@ -963,10 +961,10 @@ void DataStore::createSortedCourseList() {
  *   - void
  *********************************************************************************************/
 void DataStore::createCourseList() {
-  coursesList->clear();  // clear the sorted courses list
+  coursesList.clear();  // clear the sorted courses list
   for (Node* node : buckets) {
     while (node != nullptr) {
-      coursesList->push_back(&node->course);
+      coursesList.push_back(&node->course);
       node = node->next;
     }
   }
@@ -979,8 +977,8 @@ void DataStore::createCourseList() {
  *********************************************************************************************/
 void DataStore::sort() {
   // QuickSort
-  if (coursesList != nullptr && coursesList->size() > 1) {
-    quickSort(*coursesList, 0, coursesList->size() - 1);
+  if (coursesList.size() > 1) {
+    quickSort(coursesList, 0, coursesList.size() - 1);
   }
 }
 
