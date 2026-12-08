@@ -13,7 +13,6 @@
 #include <functional>  // std::function
 #include <iostream>    // std::cout, std::endl
 #include <iterator>    // std::back_inserter
-#include <limits>      // std::numeric_limits
 #include <list>        // std::list
 #include <memory>      // std::unique_ptr
 #include <optional>    // std::optional
@@ -118,8 +117,8 @@ struct MenuItem {
  ******************************************************************************************/
 class DataPresenter {
  public:
-  void displayCourseList(const std::vector<Course*> courses);  // displays the course list to the user
-  void displayCourseDetails(const Course* course);             // displays the course details to the user
+  void displayCourseList(const std::vector<Course*>& courses);  // displays the course list to the user
+  void displayCourseDetails(const Course* course);              // displays the course details to the user
 };
 
 /*******************************************************************************************
@@ -147,7 +146,7 @@ class DataStore {
   void removeCourse(const std::string& code);  // removes a course from the data store
 
   std::optional<Course*> findCourse(const std::string& code);  // finds a course by code
-  std::shared_ptr<std::vector<Course*>> getCourseList();       // returns a list of all courses
+  const std::vector<Course*>& getCourseList();                 // returns a list of all courses
 
   void createSortedCourseList();  // creates a sorted list of all courses
 
@@ -199,7 +198,7 @@ class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}  // constructor
   void loadData();                                                     // loads the CSV data into the DataStore
-  std::shared_ptr<std::vector<Course*>> getCourses();                  // returns the list of courses
+  const std::vector<Course*>& getCourses();                            // returns the list of courses
   std::optional<Course*> findCourse(const std::string& code);          // finds a course by code
 
  private:
@@ -407,9 +406,8 @@ void App::actionLoadData() {
  ******************************************************************************************/
 void App::actionPrintCourseList() {
   std::cout << "Here is a sample schedule:" << std::endl;
-  std::shared_ptr<std::vector<Course*>> courses =
-      dataController->getCourses();            // get the courses from the data controller
-  dataPresenter->displayCourseList(*courses);  // display the courses
+  const auto& courses = dataController->getCourses();  // get the courses from the data controller
+  dataPresenter->displayCourseList(courses);           // display the courses
 }
 
 /*******************************************************************************************
@@ -418,14 +416,23 @@ void App::actionPrintCourseList() {
 void App::actionPrintCourse() {
   std::string code;
   std::cout << "What course do you want to know about? ";
-  std::cin >> code;
+  // use getline to read the course code
+  while (true) {
+    std::getline(std::cin, code);
+    if (!code.empty()) {
+      break;
+    }
+    std::cout << "What course do you want to know about? [q to quit] ";
+  }
+  if (code == "q") {
+    return;
+  }
   std::optional<Course*> course = dataController->findCourse(code);
   if (course != std::nullopt) {
     dataPresenter->displayCourseDetails(course.value());
   } else {
     std::cout << "Course not found." << std::endl;
   }
-  std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
 /*******************************************************************************************
@@ -613,8 +620,8 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   // create the sorted course list
   store->createSortedCourseList();
   // Check that all prerequisites are in the store
-  auto coursesList = store->getCourseList();
-  for (auto& course : *coursesList) {
+  const auto& coursesList = store->getCourseList();
+  for (auto& course : coursesList) {
     // Check that each prerequisite is in the store
     for (auto& prerequisite : course->prerequisites) {
       std::optional<Course*> prerequisite_course = store->findCourse(prerequisite.courseCode);
@@ -700,11 +707,13 @@ void DataController::loadData() {
 }
 
 // Returns the list of courses in the DataStore
-std::shared_ptr<std::vector<Course*>> DataController::getCourses() {
+const std::vector<Course*>& DataController::getCourses() {
+  // create an empty vector if the data is not loaded (static)
+  static const std::vector<Course*> empty;
+
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
-    return std::make_shared<std::vector<Course*>>();
-    ;
+    return empty;
   } else {
     return dataStore->getCourseList();
   }
@@ -809,7 +818,7 @@ std::optional<Course*> DataStore::findCourse(const std::string& code) {
  * Returns:
  *   - a vector of pointers to all courses
  */
-std::shared_ptr<std::vector<Course*>> DataStore::getCourseList() { return coursesList; }
+const std::vector<Course*>& DataStore::getCourseList() { return *coursesList; }
 
 /*
  * Purpose: Creates a sorted list of all courses in the hash map
@@ -905,7 +914,7 @@ size_t DataStore::hash(const std::string& code) {
  * Returns:
  *   - void
  */
-void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
+void DataPresenter::displayCourseList(const std::vector<Course*>& courses) {
   if (courses.empty()) {
     std::cout << "No courses available. Try to load course first." << std::endl;
     return;
