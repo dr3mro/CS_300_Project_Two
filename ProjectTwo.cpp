@@ -62,6 +62,27 @@ struct Course {
     return lower;
   }
 
+  std::string toDetaileString() const {
+    std::stringstream sstream;
+    sstream << courseCode << " - " << courseName << std::endl;
+    sstream << "Prerequisites: ";
+    // if there are no prerequisites, display "None"
+    if (prerequisites.empty()) {
+      sstream << "None";
+    } else {
+      // iterate over each prerequisite and display its code
+      for (const Course& prereq : prerequisites) {
+        sstream << prereq.courseCode << " ";
+      }
+    }
+    return sstream.str();
+  }
+  std::string toString() const {
+    std::stringstream sstream;
+    sstream << courseCode << " - " << courseName;
+    return sstream.str();
+  }
+
   // equality and inequality operators
   bool operator==(const Course& other) const { return toLower(courseCode) == toLower(other.courseCode); }
   bool operator==(const std::string& other) const { return toLower(courseCode) == toLower(other); }
@@ -767,6 +788,7 @@ std::vector<Course*> DataStore::getCourseList() {
   std::vector<Course*> courses;
   // iterate through the hash map and collect all courses
   for (Node* node : buckets) {
+    // iterate through the linked list at this bucket
     while (node != nullptr) {
       courses.push_back(&node->course);
       node = node->next;
@@ -823,7 +845,7 @@ void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
   }
   // iterate over each course and display its code and name
   for (const Course* course : courses) {
-    std::cout << course->courseCode << " - " << course->courseName << std::endl;
+    std::cout << course->toString() << std::endl;
   }
 }
 
@@ -832,17 +854,4 @@ void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
  * Returns:
  *   - void
  */
-void DataPresenter::displayCourseDetails(const Course* course) {
-  std::cout << course->courseCode << " - " << course->courseName << std::endl;
-  std::cout << "Prerequisites: ";
-  // if there are no prerequisites, display "None"
-  if (course->prerequisites.empty()) {
-    std::cout << "None";
-  } else {
-    // iterate over each prerequisite and display its code
-    for (const Course& prereq : course->prerequisites) {
-      std::cout << prereq.courseCode << " ";
-    }
-  }
-  std::cout << std::endl;
-}
+void DataPresenter::displayCourseDetails(const Course* course) { std::cout << course->toDetaileString() << std::endl; }
