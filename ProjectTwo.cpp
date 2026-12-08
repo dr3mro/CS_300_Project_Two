@@ -657,6 +657,7 @@ void DataController::loadData() {
   // Check if the CSV file was read successfully
   if (!status.ok) {
     std::cerr << status.message << std::endl;
+    dataStore.reset();
     return;
   } else {
     std::cout << status.message << std::endl;
