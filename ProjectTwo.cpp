@@ -210,7 +210,7 @@ class App {
 
  public:
   App(const std::string& filename) : filename(filename) {}  // constructor
-  int run();                                                // this is the main entry point
+  void run();                                               // this is the main entry point
 
  private:
   void actionLoadData();         // loads the data from the file
@@ -256,9 +256,10 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
+  // Create the app
   std::unique_ptr<App> app = std::make_unique<App>(filename);
-  int status = app->run();
-  return status;
+  app->run();  // run the app
+  return 0;
 }
 
 /******************************************************************************************
@@ -266,74 +267,90 @@ int main(int argc, char* argv[]) {
  ******************************************************************************************/
 
 /*
- * Menu class
+ * Purpose: Initializes the menu with the given menu items.
+ *
+ * Parameters:
+ *   _menuItems: The menu items to display.
  */
 void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuItems; }
 
+/*
+ * Purpose: Displays the menu to the user.
+ *
+ * Parameters:
+ *   None.
+ */
+
 void Menu::showMenu() {
   std::cout << std::endl << "Welcome to the course planner." << std::endl;
-  for (const MenuItem& item : *menuItems) {
-    std::cout << item.id << ". " << item.displayText << std::endl;
+
+  // Display each menu item with its ID and display text
+  for (auto it = menuItems->begin(); it != menuItems->end(); ++it) {
+    std::cout << it->id << ". " << it->displayText << std::endl;
   }
   std::cout << std::endl;
 }
 
 /*
- * Runs the menu loop, showing the menu and handling user input.
+ * Purpose: Runs the menu loop, showing the menu and handling user input.
+ *
+ * Parameters:
+ *   None.
  */
 void Menu::runMenu() {
-  bool validChoice = false;
-  if (!menuItems || menuItems->empty()) {
+  // Run the menu loop until the user chooses to quit
+  bool validChoice = false;                          // Flag to indicate a valid menu choice
+  if (menuItems == nullptr || menuItems->empty()) {  // Check if the menu is empty
     std::cerr << "Menu is empty." << std::endl;
-    return;
+    return;  // Exit the menu loop if the menu is empty
   }
 
   std::string line;
-  while (running) {
-    showMenu();
+  while (running) {  // main menu loop
+    showMenu();      // show the menu to the user
     std::cout << "What would you like to do? ";
-    if (!std::getline(std::cin, line)) break;
+    if (!std::getline(std::cin, line)) break;  // read the user's input
 
-    std::stringstream iss(line);
-    size_t choice;
-    char extra;
+    std::stringstream iss(line);  // parse the user's input
+    size_t choice;                // the user's menu choice
+    char extra;                   // any extra characters in the input
     if (!(iss >> choice) || (iss >> extra)) {
-      std::cout << "Invalid input, enter a number.\n";
+      std::cout << "Invalid input, enter a number.\n";  // invalid input, prompt the user to enter a number
       continue;
     }
+    // check if the choice is valid and perform the corresponding action
     for (MenuItem& item : *menuItems) {
-      if (item.id == choice) {
-        validChoice = true;
-        item.action();
+      validChoice = (item.id == choice);
+      if (validChoice) {
+        item.action();  // run the action associated with the menu item
         break;
-      } else {
-        validChoice = false;
       }
     }
-    if (!validChoice) {
+    if (!validChoice) {  // the choice is not valid, display an error message
       std::cerr << choice << " is not a valid option." << std::endl;
     }
   }
 }
 
+/******************************************************************************************
+ *  Purpose: Stops the menu loop by setting the running flag to false.
+ *******************************************************************************************/
 void Menu::stop() { running = false; }
 
 /******************************************************************************************
- * App class
+ *  Purpose: Runs the application, creating the data controller and UI controller, and
+ *           initializing the UI controller loop.
  ***************************************************************************************** */
-int App::run() {
-  // create the data controller and UI controller
-  dataController = std::make_unique<DataController>(filename);
-  uIController = std::make_unique<UIController>();
-  dataPresenter = std::make_unique<DataPresenter>();
+void App::run() {
+  dataController = std::make_unique<DataController>(filename);  // create the data controller
+  uIController = std::make_unique<UIController>();              // create the UI controller
+  dataPresenter = std::make_unique<DataPresenter>();            // create the data presenter
 
   // initialize the  UI controller
   uIController->initialize(this);
 
   // run the UI controller loop
   uIController->run();
-
-  return 0;
 }
 
 void App::actionLoadData() {
