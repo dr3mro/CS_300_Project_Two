@@ -266,35 +266,115 @@ class App {
   std::unique_ptr<DataPresenter> dataPresenter;    // the data presenter
 };
 
+/*******************************************************************************************
+ * Purpose: print the usage message
+ *******************************************************************************************/
+void printUsage(char* executable) {
+  std::cout << "Usage: " << std::endl;
+  std::cout << executable << " -f <filename>" << std::endl;
+  std::cout << executable << " -h | --help" << std::endl;
+}
+
 /******************************************************************************************
  * Purpose: ( MAIN ) Entry point of the application.
  ******************************************************************************************/
 int main(int argc, char* argv[]) {
+  std::string filename;
   // Check if the user requested help
-  if (argc == 2 && (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help")) {
-    // Print usage message and exit with success
-    std::cout << "Usage: " << argv[0] << " <filename>" << std::endl;
-    return 0;
+  if (argc == 2) {
+    if (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help") {
+      // Print usage message and exit with success
+      printUsage(argv[0]);
+      return 0;
+    }
+  } else if (argc == 3) {
+    if (std::string(argv[1]) == "-f") {
+      // assign the filename from the command line argument
+      filename = argv[2];
+
+      // Check if the file exists and is a regular file
+      Status fileStatus = FileReader::isValidFile(filename);
+      if (!fileStatus.ok) {
+        // If the file does not exist or is not a regular file,
+        // print error message and exit with error
+        std::cerr << fileStatus.message << std::endl;
+        return 1;
+      }
+    }
   }
+  // prompt user to provide a filename or select from a list
+  // if no filename is provided, prompt the user to select from a list of available files
+  if (filename.empty()) {
+    printUsage(argv[0]);
+    std::cout << std::endl;
+    std::cout << "No filename provided. Select from the list of available files:";
 
-  // Check command line arguments, user should provide a csv file as an argument
-  if (argc != 2) {
-    // If no filename is provided, print usage message and exit with error
-    std::cerr << "Error: No filename provided" << std::endl;
-    std::cerr << "Usage: " << argv[0] << " <filename>" << std::endl;
-    return 1;  // Exit with error if no filename is provided
-  }
+    // List available CSV files  in the current directory and options
 
-  // assign the filename from the command line argument
-  std::string filename = argv[1];
+    std::vector<std::string> options;
 
-  // Check if the file exists and is a regular file
-  Status fileStatus = FileReader::isValidFile(filename);
-  if (!fileStatus.ok) {
-    // If the file does not exist or is not a regular file,
-    // print error message and exit with error
-    std::cerr << fileStatus.message << std::endl;
-    return 1;
+    // Iterate through the current directory and collect CSV files
+    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path())) {
+      // Print only regular files (exclude subdirectories)
+      if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
+        options.push_back(entry.path().filename().string());
+      }
+    }
+    options.push_back("Manually type the filename ...");
+    options.push_back("Exit");
+
+    // Prompt the user to select a file
+    std::cout << std::endl;
+
+    size_t choice;      // User's choice of file index
+    std::string line;   // User's input line
+    std::string extra;  // Extra input (discarded)
+    Status status;      // Status of the file operation
+    // Loop until a valid choice is made
+    do {
+      // Display the available options
+      std::cout << std::endl << "Available options:" << std::endl;
+
+      size_t index = 1;  // Index of the first option
+      for (const auto& file : options) {
+        std::cout << index++ << ". " << file << std::endl;
+      }
+
+      std::cout << std::endl;                                                   // Blank line before the prompt
+      std::cout << "Select an option: " << 1 << "-" << options.size() << ": ";  // Prompt the user to select an option
+      getline(std::cin, line, '\n');                                            // Read the user's input line
+      std::istringstream iss(line);                                             // Parse the user's input line
+
+      if (!(iss >> choice) || iss >> extra || choice < 1 || choice > options.size()) {
+        std::cerr << "Error: Invalid choice" << std::endl;
+        continue;
+      }
+
+      if (choice == options.size()) {  // User selected "Exit"
+        std::cout << "Exiting..." << std::endl;
+        std::cout << "Thank you for using the course planner!" << std::endl;
+        return 0;
+      }
+
+      if (choice == options.size() - 1) {  // User selected "Load File manually"
+        std::cout << "Please enter the filename with path: ";
+        getline(std::cin, filename, '\n');  // Read the filename with path from the user
+      } else {
+        filename = options[choice - 1];  // User selected a file from the list
+      }
+
+      std::cout << "File selected: " << filename << std::endl;
+
+      // Read the selected CSV file and parse
+      CsvReader::readCsvFile(filename, status);
+      if (status.ok) {
+        std::cout << status.message << std::endl;
+        break;
+      } else {
+        std::cerr << status.message << std::endl;
+        continue;
+      }
+    } while (!status.ok);
   }
 
   // Create the app
@@ -520,8 +600,8 @@ std::string FileReader::readFile(const std::string& filename, Status& status) {
   while (std::getline(file, line)) {  // reads each line of the file and appends it to the stringstream
     ss << line << std::endl;
   }
-  status = {true, "File read successfully"};  // updates the status to indicate success
-  return ss.str();                            // returns the contents of the file as a string
+  status = {true, "OK: File exists"};  // updates the status to indicate success
+  return ss.str();                     // returns the contents of the file as a string
 }
 
 /*******************************************************************************************
@@ -593,10 +673,10 @@ Status CsvReader::isValidCsv(const std::string& content) {
   }
 
   // Return an error status if the CSV file is empty
-  if (lineCount == 0) return Status{false, "Error: empty CSV file"};
+  if (lineCount == 0) return Status{false, "Error: no data"};
 
   // Return success status if the CSV file is valid
-  return Status{true, "CSV file is valid"};
+  return Status{true, "OK: CSV file is valid"};
 }
 
 /*******************************************************************************************
