@@ -418,11 +418,10 @@ void App::actionPrintCourse() {
   std::cout << "What course do you want to know about? ";
   // use getline to read the course code
   do {
-    std::getline(std::cin, code);
-    if (code == "q") {
-      return;
+    if (!std::getline(std::cin, code) || code == "q") return;
+    if (code.empty()) {
+      std::cout << "What course do you want to know about? [q to quit] ";
     }
-    std::cout << "What course do you want to know about? [q to quit] ";
   } while (code.empty());
   std::optional<Course*> course = dataController->findCourse(code);
   if (course != std::nullopt) {
