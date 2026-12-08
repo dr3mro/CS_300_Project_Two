@@ -658,6 +658,7 @@ void DataController::loadData() {
   if (!status.ok) {
     std::cerr << status.message << std::endl;
     dataStore.reset();
+    dataLoaded = false;
     return;
   } else {
     std::cout << status.message << std::endl;
