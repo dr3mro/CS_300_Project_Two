@@ -571,7 +571,9 @@ Status CsvReader::isValidCsv(const std::string& content) {
   std::istringstream in(content);  // creates a string stream from the CSV content
   std::string line;                // holds each line of the CSV content
 
+  size_t lineCount = 0;
   while (std::getline(in, line)) {
+    lineCount++;
     if (!line.empty() && line.back() == '\r') line.pop_back();  // remove trailing carriage return
     if (line.empty()) continue;                                 // skip blank lines
 
@@ -585,6 +587,9 @@ Status CsvReader::isValidCsv(const std::string& content) {
     if (fields.size() < 2 || fields.at(0).empty() || fields.at(1).empty())
       return Status{false, "Error: Invalid CSV file"};
   }
+
+  if (lineCount == 0) return Status{false, "Error: empty CSV file"};
+
   // Return success status if the CSV file is valid
   return Status{true, "CSV file is valid"};
 }
