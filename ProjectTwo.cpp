@@ -1,6 +1,6 @@
 /*
  * Author: Amr Osman <amr.osman@snhu.edu>
- * date: 2026-12-07
+ * Date: 2026-12-07
  * SNHU CS300 - 7-1 Submit Project Two
  */
 
@@ -142,6 +142,7 @@ class DataController {
  private:
   std::shared_ptr<DataStore> dataStore;
   const std::string filename;
+  bool dataLoaded = false;
 };
 
 /**
@@ -482,24 +483,40 @@ void DataController::loadData() {
 
   if (!status.ok) {
     std::cerr << status.message << std::endl;
+    dataLoaded = false;
     return;
   } else {
     std::cout << status.message << std::endl;
+    dataLoaded = true;
   }
 
   std::optional<std::shared_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
     dataStore = store.value();
     std::cout << status.message << std::endl;
+    dataLoaded = true;
   } else {
     std::cerr << status.message << std::endl;
+    dataLoaded = false;
     return;
   }
 }
 
-std::vector<Course> DataController::getCourses() { return dataStore->getCourseList(); }
+std::vector<Course> DataController::getCourses() {
+  if (!dataLoaded) {
+    std::cerr << "Data not loaded" << std::endl;
+    return {};
+  }
+  return dataStore->getCourseList();
+}
 
-std::optional<Course> DataController::findCourse(const std::string& code) { return dataStore->findCourse(code); }
+std::optional<Course> DataController::findCourse(const std::string& code) {
+  if (!dataLoaded) {
+    std::cerr << "Data not loaded" << std::endl;
+    return std::nullopt;
+  }
+  return dataStore->findCourse(code);
+}
 
 /*
  * DataStore class implementation
