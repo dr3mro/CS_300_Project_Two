@@ -267,7 +267,7 @@ class App {
 };
 
 /******************************************************************************************
- * Purpose: ( MAIN )Entry point of the application.
+ * Purpose: ( MAIN ) Entry point of the application.
  ******************************************************************************************/
 int main(int argc, char* argv[]) {
   // Check if the user requested help
@@ -321,7 +321,6 @@ void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuIte
  * Parameters:
  *   None.
  ******************************************************************************************/
-
 void Menu::showMenu() {
   std::cout << std::endl << "Menu:" << std::endl;
 
@@ -466,6 +465,7 @@ void UIController::initialize(App* app) {
   menu = std::make_unique<Menu>();
   menu->initialize(menuItems);
 }
+
 /******************************************************************************************
  * Purpose: Runs the UI controller, displaying the menu and handling user input.
  ******************************************************************************************/
@@ -499,13 +499,14 @@ Status FileReader::isValidFile(const std::string& filename) {
   }
   return status;
 }
+
 /*******************************************************************************************
  * Purpose: Reads the contents of a file and returns it as a string.
  * Parameters:
  *   - filename: The path of the file to read.
  *   - status: A Status object to store the result of the operation.
  * Returns: The contents of the file as a string, or an empty string if the file is invalid.
- */
+ *********************************************************************************************/
 std::string FileReader::readFile(const std::string& filename, Status& status) {
   status = isValidFile(filename);  // validates the file and updates the status
   if (!status.ok) {                // if the file is invalid, return an empty string
@@ -591,6 +592,7 @@ Status CsvReader::isValidCsv(const std::string& content) {
       return Status{false, "Error: Invalid CSV file"};
   }
 
+  // Return an error status if the CSV file is empty
   if (lineCount == 0) return Status{false, "Error: empty CSV file"};
 
   // Return success status if the CSV file is valid
@@ -711,7 +713,12 @@ void DataController::loadData() {
   }
 }
 
-// Returns the list of courses in the DataStore
+/*********************************************************************************************
+ * Purpose: Returns the list of courses in the DataStore
+ * Returns: The list of courses in the DataStore
+ * Parameters:
+ *   - none
+ *********************************************************************************************/
 const std::vector<Course*>& DataController::getCourses() {
   // create an empty vector if the data is not loaded (static)
   static const std::vector<Course*> empty;
@@ -746,7 +753,10 @@ std::optional<Course*> DataController::findCourse(const std::string& code) {
  * DataStore class implementation
  ********************************************************************************************/
 
-// Destructor: frees the memory used by the hash map buckets
+/*********************************************************************************************
+ * Destructor: frees the memory used by the hash map buckets
+ *
+ *********************************************************************************************/
 DataStore::~DataStore() {
   for (Node* node : buckets) {
     // free the memory used by the nodes in the bucket
@@ -778,11 +788,14 @@ void DataStore::addCourse(const Course& course) {
   // if the course is not found, add it to the front of the linked list
   buckets.at(index) = new Node{course, buckets.at(index)};
 }
-/*
+
+/*********************************************************************************************
  * Purpose: Removes a course from the DataStore by course code
+ * returns:
+ *   - void
  * Parameters:
  *   - code: the course code to remove
- */
+ *********************************************************************************************/
 void DataStore::removeCourse(const std::string& code) {
   // find the course by code and remove it from the hash map
   size_t index = hash(code);       // compute the hash of the course code
@@ -803,14 +816,14 @@ void DataStore::removeCourse(const std::string& code) {
   }
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Finds a course by code in the hash map
  *
  * Parameters:
  *   - code: the course code to find
  * Returns:
  *   - an optional pointer to the course if found, std::nullopt otherwise
- */
+ *********************************************************************************************/
 std::optional<Course*> DataStore::findCourse(const std::string& code) {
   Node* node = buckets.at(hash(code));  // get the node at the hash index
   while (node != nullptr) {
@@ -822,16 +835,16 @@ std::optional<Course*> DataStore::findCourse(const std::string& code) {
   return std::nullopt;
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Returns a list of all courses in the hash map sorted as a vector of pointers
  * Returns:
  *   - a vector of pointers to all courses
- */
+ *********************************************************************************************/
 const std::vector<Course*>& DataStore::getCourseList() { return *coursesList; }
 
-/*
+/*********************************************************************************************
  * Purpose: Creates a sorted list of all courses in the hash map
- */
+ *********************************************************************************************/
 void DataStore::createSortedCourseList() {
   // update the sorted courses list with all courses from the hash map
   createCourseList();
@@ -839,9 +852,13 @@ void DataStore::createSortedCourseList() {
   sort();
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Creates a list of all courses in the hash map
- */
+ * Parameters:
+ *   -
+ * returns:
+ *   - void
+ *********************************************************************************************/
 void DataStore::createCourseList() {
   coursesList->clear();  // clear the sorted courses list
   for (Node* node : buckets) {
@@ -852,18 +869,19 @@ void DataStore::createCourseList() {
   }
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Returns a sorted list of all courses in the hash map
  * Returns:
  *   - a vector of pointers to all courses, sorted by course code
- */
+ *********************************************************************************************/
 void DataStore::sort() {
   // QuickSort
   if (coursesList != nullptr && coursesList->size() > 1) {
     quickSort(*coursesList, 0, coursesList->size() - 1);
   }
 }
-/*
+
+/*********************************************************************************************
  * Purpose: Partitions a vector of Course* for the QuickSort algorithm
  * Returns:
  *   - the index of the pivot element
@@ -871,8 +889,7 @@ void DataStore::sort() {
  *   - courses: the vector of Course* to partition
  *   - low: the low index of the vector to partition
  *   - high: the high index of the vector to partition
- */
-
+ *********************************************************************************************/
 size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t high) {
   // Choose the pivot element
   Course* pivot = courses.at(high);
@@ -890,7 +907,7 @@ size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t hi
   return i + 1;
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Sorts a vector of Course* using the QuickSort algorithm
  * Returns:
  *   - void
@@ -898,7 +915,7 @@ size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t hi
  *   - courses: the vector of Course* to sort
  *   - low: the low index of the vector to sort
  *   - high: the high index of the vector to sort
- */
+ *********************************************************************************************/
 void DataStore::quickSort(std::vector<Course*>& courses, size_t low, size_t high) {
   if (low < high) {
     size_t pivot = partition(courses, low, high);
@@ -908,11 +925,13 @@ void DataStore::quickSort(std::vector<Course*>& courses, size_t low, size_t high
   }
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Computes the hash of a course code
  * Returns:
  *   - the hash value of the course code
- */
+ * Parameters:
+ *   - code: the course code to hash
+ *********************************************************************************************/
 size_t DataStore::hash(const std::string& code) {
   size_t hash = 0;
   // iterate over each character in the course code
@@ -925,15 +944,17 @@ size_t DataStore::hash(const std::string& code) {
   return hash;
 }
 
-/*
+/*********************************************************************************************
  * DataPresenter class implementation
- */
+ *********************************************************************************************/
 
-/*
+/*********************************************************************************************
  * Purpose: Displays the course list to the user
  * Returns:
  *   - void
- */
+ * Parameters:
+ *   - courses: the vector of Course* to display
+ *********************************************************************************************/
 void DataPresenter::displayCourseList(const std::vector<Course*>& courses) {
   if (courses.empty()) {
     std::cout << "No courses available. Try to load course first." << std::endl;
@@ -945,11 +966,13 @@ void DataPresenter::displayCourseList(const std::vector<Course*>& courses) {
   }
 }
 
-/*
+/*********************************************************************************************
  * Purpose: Displays the course details to the user
  * Returns:
  *   - void
- */
+ * Parameters:
+ *   - course: the course to display details for
+ *********************************************************************************************/
 void DataPresenter::displayCourseDetails(const Course* course) {
   std::cout << std::endl;
   std::cout << course->toDetailedString();
