@@ -89,12 +89,12 @@ class DataStore {
 
  public:
   DataStore(size_t bucketSize) : bucketSize(bucketSize) { buckets.resize(bucketSize); }
-  DataStore() = default;
-  DataStore(const DataStore&) = default;
-  DataStore(DataStore&&) = default;
-  DataStore& operator=(const DataStore&) = default;
-  DataStore& operator=(DataStore&&) = default;
-  ~DataStore() = default;
+  DataStore() = delete;
+  DataStore(const DataStore&) = delete;
+  DataStore(DataStore&&) = delete;
+  DataStore& operator=(const DataStore&) = delete;
+  DataStore& operator=(DataStore&&) = delete;
+  ~DataStore();
 
   void addCourse(const Course& course);
   void removeCourse(const std::string& code);
@@ -127,7 +127,7 @@ class CsvReader {
   static Status isValidCsv(const std::string& content);
 
   static std::optional<std::shared_ptr<DataStore>> parseCsv(const Csv& content, Status& status);
-  static std::optional<Course> parseCourse(const std::string& line);
+  static std::optional<Course> parseCourse(const std::string& rawline);
 };
 
 /* *****************************************************************************************
@@ -269,7 +269,7 @@ void Menu::runMenu() {
   while (running) {
     showMenu();
     std::cout << "What would you like to do? ";
-    if (!std::getline(std::cin, line)) continue;
+    if (!std::getline(std::cin, line)) break;
 
     std::stringstream iss(line);
     size_t choice;
@@ -458,7 +458,9 @@ std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   return store;
 }
 
-std::optional<Course> CsvReader::parseCourse(const std::string& line) {
+std::optional<Course> CsvReader::parseCourse(const std::string& rawline) {
+  std::string line = rawline;
+  if (!line.empty() && line.back() == '\r') line.pop_back();
   std::vector<std::string> f;
   std::stringstream ss(line);
   std::string s;
@@ -466,7 +468,7 @@ std::optional<Course> CsvReader::parseCourse(const std::string& line) {
   if (f.size() < 2) return std::nullopt;
   std::list<Course> prerequisites;
   for (size_t i = 2; i < f.size(); ++i) {
-    prerequisites.push_back(Course{f[i], "", {}});
+    if (!f[i].empty()) prerequisites.push_back(Course{f[i], "", {}});
   }
   return Course{f[0], f[1], prerequisites};
 }
@@ -523,6 +525,17 @@ std::optional<Course> DataController::findCourse(const std::string& code) {
 /*
  * DataStore class implementation
  */
+
+DataStore::~DataStore() {
+  for (Node* node : buckets) {
+    while (node != nullptr) {
+      Node* temp = node;
+      node = node->next;
+      delete temp;
+    }
+  }
+}
+
 void DataStore::addCourse(const Course& course) {
   size_t index = hash(course.courseCode);
 
