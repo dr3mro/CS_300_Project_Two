@@ -4,12 +4,14 @@
  * SNHU CS300 - 7-1 Submit Project Two
  */
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
 #include <list>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -158,7 +160,7 @@ class Menu {
  private:
   void showMenu();
   bool running = true;
-  std::vector<MenuItem>* menuItems;
+  std::vector<MenuItem>* menuItems = nullptr;
 };
 
 /**
@@ -331,7 +333,7 @@ void App::actionPrintCourse() {
   } else {
     std::cout << "Course not found.\n";
   }
-  std::cin.ignore();
+  std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 void App::actionExit() {
   std::cout << "Thank you for using the course planner!" << std::endl;
@@ -433,7 +435,7 @@ Status CsvReader::isValidCsv(const std::string& content) {
 }
 
 std::optional<std::shared_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
-  std::shared_ptr<DataStore> store = std::make_shared<DataStore>(csv.lineCount);
+  std::shared_ptr<DataStore> store = std::make_shared<DataStore>(std::max(csv.lineCount, size_t(1)));
 
   std::istringstream in(csv.data);
   std::string line;
