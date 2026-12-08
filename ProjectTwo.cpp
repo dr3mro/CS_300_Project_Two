@@ -62,7 +62,7 @@ struct Course {
     return lower;
   }
 
-  std::string toDetaileString() const {
+  std::string toDetailedString() const {
     std::stringstream sstream;
     sstream << courseCode << " - " << courseName << std::endl;
     sstream << "Prerequisites: ";
@@ -71,8 +71,9 @@ struct Course {
       sstream << "None";
     } else {
       // iterate over each prerequisite and display its code
+      sstream << std::endl;
       for (const Course& prereq : prerequisites) {
-        sstream << prereq.courseCode << " ";
+        sstream << '\t' << prereq.toString() << std::endl;
       }
     }
     return sstream.str();
@@ -854,4 +855,4 @@ void DataPresenter::displayCourseList(const std::vector<Course*> courses) {
  * Returns:
  *   - void
  */
-void DataPresenter::displayCourseDetails(const Course* course) { std::cout << course->toDetaileString() << std::endl; }
+void DataPresenter::displayCourseDetails(const Course* course) { std::cout << course->toDetailedString() << std::endl; }
