@@ -101,6 +101,7 @@ class DataStore {
 
   std::optional<Course> findCourse(const std::string& code);
   std::vector<Course> getCourseList();
+  std::vector<Course> getCourseListSorted();
 
  private:
   size_t bucketSize;
@@ -247,7 +248,7 @@ int main(int argc, char* argv[]) {
 void Menu::initialize(std::vector<MenuItem>& _menuItems) { menuItems = &_menuItems; }
 
 void Menu::showMenu() {
-  std::cout << "Welcome to the course planner." << std::endl;
+  std::cout << std::endl << "Welcome to the course planner." << std::endl;
   for (const MenuItem& item : *menuItems) {
     std::cout << item.id << ". " << item.displayText << std::endl;
   }
@@ -506,8 +507,9 @@ std::vector<Course> DataController::getCourses() {
   if (!dataLoaded) {
     std::cerr << "Data not loaded" << std::endl;
     return {};
+  } else {
+    return dataStore->getCourseListSorted();
   }
-  return dataStore->getCourseList();
 }
 
 std::optional<Course> DataController::findCourse(const std::string& code) {
@@ -573,6 +575,13 @@ std::vector<Course> DataStore::getCourseList() {
   return courses;
 }
 
+std::vector<Course> DataStore::getCourseListSorted() {
+  std::vector<Course> courses = getCourseList();
+  std::sort(courses.begin(), courses.end(),
+            [](const Course& a, const Course& b) { return a.courseCode < b.courseCode; });
+  return courses;
+}
+
 size_t DataStore::hash(const std::string& code) {
   size_t hash = 0;
   for (char c : code) {
@@ -586,6 +595,10 @@ size_t DataStore::hash(const std::string& code) {
  */
 
 void DataPresenter::displayCourseList(const std::vector<Course>& courses) {
+  if (courses.empty()) {
+    std::cout << "No courses available. Try to load course first." << std::endl;
+    return;
+  }
   for (const Course& course : courses) {
     std::cout << course.courseCode << " - " << course.courseName << std::endl;
   }
