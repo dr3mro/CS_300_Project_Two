@@ -144,11 +144,11 @@ class DataStore {
   DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
   ~DataStore();                                     // destructor
 
-  void put(const Course& course);    // adds a course to the data store
-  void rm(const std::string& code);  // removes a course from the data store
+  void put(const Course& course);        // adds a course to the data store
+  void remove(const std::string& code);  // removes a course from the data store
 
   std::optional<Course*> get(const std::string& code);  // get a course by code
-  const std::vector<Course*>& getCourseList();          // returns a list of all courses
+  const std::vector<Course*>& getAll();                 // returns a list of all courses
 
   void createSortedCourseList();  // creates a sorted list of all courses
 
@@ -728,7 +728,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   // create the sorted course list
   store->createSortedCourseList();
   // Check that all prerequisites are in the store
-  const auto& coursesList = store->getCourseList();
+  const auto& coursesList = store->getAll();
   for (auto& course : coursesList) {
     // Check that each prerequisite is in the store
     for (auto& prerequisite : course->prerequisites) {
@@ -830,7 +830,7 @@ const std::vector<Course*>& DataController::getCourses() {
     return empty;
   } else {
     // return the course list from the DataStore
-    return dataStore->getCourseList();
+    return dataStore->getAll();
   }
 }
 
@@ -897,7 +897,7 @@ void DataStore::put(const Course& course) {
  * Parameters:
  *   - code: the course code to remove
  *********************************************************************************************/
-void DataStore::rm(const std::string& code) {
+void DataStore::remove(const std::string& code) {
   // find the course by code and remove it from the hash map
   size_t index = hash(code);       // compute the hash of the course code
   Node* node = buckets.at(index);  // get the node at the hash index
@@ -941,7 +941,7 @@ std::optional<Course*> DataStore::get(const std::string& code) {
  * Returns:
  *   - a vector of pointers to all courses
  *********************************************************************************************/
-const std::vector<Course*>& DataStore::getCourseList() { return coursesList; }
+const std::vector<Course*>& DataStore::getAll() { return coursesList; }
 
 /*********************************************************************************************
  * Purpose: Creates a sorted list of all courses in the hash map
