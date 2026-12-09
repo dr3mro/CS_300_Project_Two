@@ -144,11 +144,11 @@ class DataStore {
   DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
   ~DataStore();                                     // destructor
 
-  void addCourse(const Course& course);        // adds a course to the data store
-  void removeCourse(const std::string& code);  // removes a course from the data store
+  void put(const Course& course);    // adds a course to the data store
+  void rm(const std::string& code);  // removes a course from the data store
 
-  std::optional<Course*> findCourse(const std::string& code);  // finds a course by code
-  const std::vector<Course*>& getCourseList();                 // returns a list of all courses
+  std::optional<Course*> get(const std::string& code);  // get a course by code
+  const std::vector<Course*>& getCourseList();          // returns a list of all courses
 
   void createSortedCourseList();  // creates a sorted list of all courses
 
@@ -721,8 +721,8 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   while (std::getline(input, line)) {                  // Read each line of the CSV
     std::optional<Course> course = parseCourse(line);  // Parse the line into a Course object
     // If the course is valid and not already in the store, add it
-    if (course != std::nullopt && store->findCourse(course->courseCode) == std::nullopt) {
-      store->addCourse(course.value());  // Add the course to the store
+    if (course != std::nullopt && store->get(course->courseCode) == std::nullopt) {
+      store->put(course.value());  // Add the course to the store
     }
   }
   // create the sorted course list
@@ -732,7 +732,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   for (auto& course : coursesList) {
     // Check that each prerequisite is in the store
     for (auto& prerequisite : course->prerequisites) {
-      std::optional<Course*> prerequisite_course = store->findCourse(prerequisite.courseCode);
+      std::optional<Course*> prerequisite_course = store->get(prerequisite.courseCode);
       if (prerequisite_course !=
           std::nullopt) {  // If the prerequisite is in the store, update its name and prerequisites
         prerequisite.courseName = prerequisite_course.value()->courseName;
@@ -847,7 +847,7 @@ std::optional<Course*> DataController::findCourse(const std::string& code) {
     return std::nullopt;
   }
   // Find the course by code in the DataStore
-  return dataStore->findCourse(code);
+  return dataStore->get(code);
 }
 
 /********************************************************************************************
@@ -874,7 +874,7 @@ DataStore::~DataStore() {
  * Parameters:
  *   - course: the course to add
  ********************************************************************************************/
-void DataStore::addCourse(const Course& course) {
+void DataStore::put(const Course& course) {
   size_t index = hash(course.courseCode);  // compute the hash of the course code
 
   Node* node = buckets.at(index);  // get the node at the hash index
@@ -897,7 +897,7 @@ void DataStore::addCourse(const Course& course) {
  * Parameters:
  *   - code: the course code to remove
  *********************************************************************************************/
-void DataStore::removeCourse(const std::string& code) {
+void DataStore::rm(const std::string& code) {
   // find the course by code and remove it from the hash map
   size_t index = hash(code);       // compute the hash of the course code
   Node* node = buckets.at(index);  // get the node at the hash index
@@ -925,7 +925,7 @@ void DataStore::removeCourse(const std::string& code) {
  * Returns:
  *   - an optional pointer to the course if found, std::nullopt otherwise
  *********************************************************************************************/
-std::optional<Course*> DataStore::findCourse(const std::string& code) {
+std::optional<Course*> DataStore::get(const std::string& code) {
   Node* node = buckets.at(hash(code));  // get the node at the hash index
   while (node != nullptr) {
     // if the course is found, return a pointer to it
