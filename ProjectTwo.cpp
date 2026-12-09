@@ -144,7 +144,7 @@ class DataStore {
   DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
   ~DataStore();                                     // destructor
 
-  void put(const Course& course);        // adds a course to the data store
+  void add(const Course& course);        // adds a course to the data store
   void remove(const std::string& code);  // removes a course from the data store
 
   std::optional<Course*> get(const std::string& code);  // get a course by code
@@ -722,7 +722,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
     std::optional<Course> course = parseCourse(line);  // Parse the line into a Course object
     // If the course is valid and not already in the store, add it
     if (course != std::nullopt && store->get(course->courseCode) == std::nullopt) {
-      store->put(course.value());  // Add the course to the store
+      store->add(course.value());  // Add the course to the store
     }
   }
   // create the sorted course list
@@ -874,7 +874,7 @@ DataStore::~DataStore() {
  * Parameters:
  *   - course: the course to add
  ********************************************************************************************/
-void DataStore::put(const Course& course) {
+void DataStore::add(const Course& course) {
   size_t index = hash(course.courseCode);  // compute the hash of the course code
 
   Node* node = buckets.at(index);  // get the node at the hash index
