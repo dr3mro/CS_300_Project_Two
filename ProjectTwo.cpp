@@ -159,7 +159,7 @@ class DataStore {
   // sorts a vector of Course* using the QuickSort algorithm
   void quickSort(std::vector<Course*>& courses, size_t low, size_t high);
 
-  void createCourseList();  // creates a list of all courses
+  void initList();  // creates a list of all courses
 
   void sort();  // sorts the list of all courses
 
@@ -948,7 +948,7 @@ const std::vector<Course*>& DataStore::getAll() { return coursesList; }
  *********************************************************************************************/
 void DataStore::initSortedList() {
   // update the sorted courses list with all courses from the hash map
-  createCourseList();
+  initList();
   // sort the sorted courses list
   sort();
 }
@@ -960,7 +960,7 @@ void DataStore::initSortedList() {
  * returns:
  *   - void
  *********************************************************************************************/
-void DataStore::createCourseList() {
+void DataStore::initList() {
   coursesList.clear();  // clear the sorted courses list
   for (Node* node : buckets) {
     while (node != nullptr) {
