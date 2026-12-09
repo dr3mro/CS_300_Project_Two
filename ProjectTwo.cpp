@@ -150,7 +150,7 @@ class DataStore {
   std::optional<Course*> get(const std::string& code);  // get a course by code
   const std::vector<Course*>& getAll();                 // returns a list of all courses
 
-  void createSortedCourseList();  // creates a sorted list of all courses
+  void initSortedList();  // creates a sorted list of all courses
 
  private:
   // QuickSort
@@ -726,7 +726,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
     }
   }
   // create the sorted course list
-  store->createSortedCourseList();
+  store->initSortedList();
   // Check that all prerequisites are in the store
   const auto& coursesList = store->getAll();
   for (auto& course : coursesList) {
@@ -946,7 +946,7 @@ const std::vector<Course*>& DataStore::getAll() { return coursesList; }
 /*********************************************************************************************
  * Purpose: Creates a sorted list of all courses in the hash map
  *********************************************************************************************/
-void DataStore::createSortedCourseList() {
+void DataStore::initSortedList() {
   // update the sorted courses list with all courses from the hash map
   createCourseList();
   // sort the sorted courses list
