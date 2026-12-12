@@ -783,8 +783,8 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
 
   // pass 2: replace each placeholder with the real course
   for (const Course* course : coursesList) {
-    for (const Course* placeholder : course->prerequisites) {
-      const Course* real = store->get(placeholder->courseCode).value();
+    for (Course*& placeholder : const_cast<Course*>(course)->prerequisites) {
+      Course* real = const_cast<Course*>(store->get(placeholder->courseCode).value());
       delete placeholder;
       placeholder = real;
     }
