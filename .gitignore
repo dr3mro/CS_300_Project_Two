@@ -1,2 +1,4 @@
 build/
+build-leaks/
+.cache
 .DS_Store

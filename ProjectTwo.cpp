@@ -46,7 +46,7 @@ struct Csv {
  ******************************************************************************************/
 
 struct Course {
-  Course(std::string courseCode, std::string courseName, std::list<Course> prerequisites)
+  Course(std::string courseCode, std::string courseName, std::shared_ptr<std::list<Course*>> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
   Course() = delete;                           // default constructor
   Course(const Course&) = default;             // copy constructor
@@ -69,13 +69,13 @@ struct Course {
     sstream << courseCode << " - " << courseName << std::endl;
     sstream << "Prerequisites: ";
     // if there are no prerequisites, display "None"
-    if (prerequisites.empty()) {
+    if (prerequisites->empty()) {
       sstream << "None";
     } else {
       // iterate over each prerequisite and display its code
       sstream << std::endl;
-      for (const Course& prereq : prerequisites) {
-        sstream << '\t' << prereq.toString() << std::endl;
+      for (const auto prereq : *prerequisites) {
+        sstream << '\t' << prereq->toString() << std::endl;
       }
     }
     return sstream.str();
@@ -93,9 +93,9 @@ struct Course {
   bool operator!=(const Course& other) const { return !(*this == other); }
   bool operator!=(const std::string& other) const { return !(*this == other); }
 
-  std::string courseCode;           // the course code of the course
-  std::string courseName;           // the name of the course
-  std::list<Course> prerequisites;  // the prerequisites of the course
+  std::string courseCode;                             // the course code of the course
+  std::string courseName;                             // the name of the course
+  std::shared_ptr<std::list<Course*>> prerequisites;  // the prerequisites of the course
 };
 
 /******************************************************************************************
@@ -147,8 +147,8 @@ class DataStore {
   void add(const Course& course);        // adds a course to the data store
   void remove(const std::string& code);  // removes a course from the data store
 
-  std::optional<Course*> get(const std::string& code);  // get a course by code
-  const std::vector<Course*>& getAll();                 // returns a list of all courses
+  const std::optional<Course*> get(const std::string& code);  // get a course by code
+  const std::vector<Course*>& getAll();                       // returns a list of all courses
 
   void initSortedList();  // creates a sorted list of all courses
 
@@ -168,6 +168,7 @@ class DataStore {
   size_t hash(const std::string& code);  // computes the hash of a course code
   std::vector<Node*> buckets;            // the hash map buckets
   std::vector<Course*> coursesList;      // the sorted list of courses
+  bool isCourseListCurrent = false;      // whether the course list is up-to-date
 };
 
 /******************************************************************************************
@@ -745,26 +746,35 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   while (std::getline(input, line)) {                  // Read each line of the CSV
     std::optional<Course> course = parseCourse(line);  // Parse the line into a Course object
     // If the course is valid and not already in the store, add it
-    if (course != std::nullopt && store->get(course->courseCode) == std::nullopt) {
-      store->add(course.value());  // Add the course to the store
+    if (course == std::nullopt) continue;
+    if (store->get(course->courseCode) == std::nullopt) {
+      store->add(course.value());  // new course: the store keeps its placeholders
+    } else {
+      for (Course* placeholder : *course->prerequisites) delete placeholder;  // duplicate: free its placeholders
     }
   }
   // create the sorted course list
   store->initSortedList();
-  // Check that all prerequisites are in the store
   const auto& coursesList = store->getAll();
-  for (auto& course : coursesList) {
-    // Check that each prerequisite is in the store
-    for (auto& prerequisite : course->prerequisites) {
-      std::optional<Course*> prerequisite_course = store->get(prerequisite.courseCode);
-      if (prerequisite_course !=
-          std::nullopt) {  // If the prerequisite is in the store, update its name and prerequisites
-        prerequisite.courseName = prerequisite_course.value()->courseName;
-        prerequisite.prerequisites = prerequisite_course.value()->prerequisites;
-      } else {  // If the prerequisite is not in the store, set the status to false and return
+
+  // pass 1: check every prerequisite exists, without changing anything
+  for (Course* course : coursesList) {
+    for (Course* placeholder : *course->prerequisites) {
+      if (store->get(placeholder->courseCode) == std::nullopt) {
         status = {false, "Error: Prerequisite course not found"};
+        for (Course* c : coursesList)                    // nothing is linked yet,
+          for (Course* p : *c->prerequisites) delete p;  // so every entry is a placeholder
         return std::nullopt;
       }
+    }
+  }
+
+  // pass 2: replace each placeholder with the real course
+  for (Course* course : coursesList) {
+    for (Course*& prerequisite : *course->prerequisites) {
+      Course* real = store->get(prerequisite->courseCode).value();
+      delete prerequisite;
+      prerequisite = real;
     }
   }
   // If all prerequisites are in the store, set the status to true
@@ -784,22 +794,27 @@ std::optional<Course> CsvReader::parseCourse(const std::string& rawline) {
   // Remove the trailing carriage return if present
   if (!line.empty() && line.back() == '\r') line.pop_back();
 
-  std::vector<std::string> fields;                                // create a vector to store the fields
-  std::stringstream sstream(line);                                // create a stringstream to parse the line
-  std::string str;                                                // create a string to store each field
+  std::vector<std::string> fields;  // create a vector to store the fields
+  std::stringstream sstream(line);  // create a stringstream to parse the line
+  std::string str;                  // create a string to store each field
+
   while (std::getline(sstream, str, ',')) fields.push_back(str);  // parse the line into fields
+
   if (fields.size() < 2) return std::nullopt;  // if there are less than 2 fields, return std::nullopt
-  std::list<Course> prerequisites;             // create a list to store the prerequisites
+
+  std::list<Course*> prerequisites;  // create a list to store the prerequisites
+
   for (size_t i = 2; i < fields.size();
        ++i) {  // iterate over the fields and add non-empty ones to the prerequisites list
     if (!fields.at(i).empty()) {
-      prerequisites.push_back(
-          Course{fields.at(i), "", {}});  // here we add a parsed prerequisite course to the list as a placeholder and
+      prerequisites.push_back(std::move(new Course(
+          fields.at(i), "", std::make_unique<std::list<Course*>>())));  // here we add a parsed prerequisite course to
+                                                                        // the list as a placeholder and
       // in the next step we will fill in the details of the prerequisite course
     }
   }
   // return the parsed course
-  return Course{fields.at(0), fields.at(1), prerequisites};
+  return Course(fields.at(0), fields.at(1), std::make_unique<std::list<Course*>>(prerequisites));
 }
 
 /********************************************************************************************
@@ -906,12 +921,14 @@ void DataStore::add(const Course& course) {
   while (node != nullptr) {        // traverse the linked list at the hash index
     if (node->course == course) {  // if the course is found, update it  (compare by course code)
       node->course = course;       // update the course
+      isCourseListCurrent = false;
       return;
     }
     node = node->next;  // move to the next node
   }
   // if the course is not found, add it to the front of the linked list
   buckets.at(index) = new Node{course, buckets.at(index)};
+  isCourseListCurrent = false;
 }
 
 /*********************************************************************************************
@@ -934,6 +951,7 @@ void DataStore::remove(const std::string& code) {
         prev->next = node->next;
       }
       delete node;  // delete the node and free the memory
+      isCourseListCurrent = false;
       return;
     }
     prev = node;        // update the previous node to the current node
@@ -949,7 +967,7 @@ void DataStore::remove(const std::string& code) {
  * Returns:
  *   - an optional pointer to the course if found, std::nullopt otherwise
  *********************************************************************************************/
-std::optional<Course*> DataStore::get(const std::string& code) {
+const std::optional<Course*> DataStore::get(const std::string& code) {
   Node* node = buckets.at(hash(code));  // get the node at the hash index
   while (node != nullptr) {
     // if the course is found, return a pointer to it
@@ -965,7 +983,12 @@ std::optional<Course*> DataStore::get(const std::string& code) {
  * Returns:
  *   - a vector of pointers to all courses
  *********************************************************************************************/
-const std::vector<Course*>& DataStore::getAll() { return coursesList; }
+const std::vector<Course*>& DataStore::getAll() {
+  if (!isCourseListCurrent) {
+    initSortedList();
+  }
+  return coursesList;
+}
 
 /*********************************************************************************************
  * Purpose: Creates a sorted list of all courses in the hash map
@@ -992,6 +1015,7 @@ void DataStore::initList() {
       node = node->next;
     }
   }
+  isCourseListCurrent = true;
 }
 
 /*********************************************************************************************
