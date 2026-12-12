@@ -137,7 +137,9 @@ class DataStore {
 
  public:
   // Buckets can't be smaller than 37 to minimize collisions and ensure its not ZERO
-  DataStore(size_t bucketSize) : bucketSize(std::max<size_t>(bucketSize, 37)) { buckets.resize(bucketSize); }
+  DataStore(size_t bucketSize) : bucketSize(std::max<size_t>(bucketSize, 37)) {
+    buckets.resize(std::max<size_t>(bucketSize, 37));
+  }
   DataStore() = delete;                             // default constructor is deleted
   DataStore(const DataStore&) = delete;             // copy constructor is deleted
   DataStore(DataStore&&) = delete;                  // move constructor is deleted
