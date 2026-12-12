@@ -768,7 +768,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
 
   // pass 1: check every prerequisite exists, without changing anything
   for (Course* course : coursesList) {
-    for (Course* prerequisite : course->prerequisites) {
+    for (const Course* prerequisite : course->prerequisites) {
       if (store->get(prerequisite->courseCode) == std::nullopt) {
         status = {false, "Error: Prerequisite course not found: " + prerequisite->courseCode};
 
@@ -783,10 +783,10 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
 
   // pass 2: replace each placeholder with the real course
   for (Course* course : coursesList) {
-    for (Course*& placeholder : course->prerequisites) {
+    for (const Course* placeholder : course->prerequisites) {
       const Course* real = store->get(placeholder->courseCode).value();
       delete placeholder;
-      placeholder = const_cast<Course*>(real);
+      placeholder = real;
     }
   }
   // If all prerequisites are in the store, set the status to true
