@@ -136,7 +136,8 @@ class DataStore {
   };
 
  public:
-  DataStore(size_t bucketSize) : bucketSize(bucketSize) { buckets.resize(bucketSize); }
+  // Buckets can't be smaller than 37 to minimize collisions and ensure its not ZERO
+  DataStore(size_t bucketSize) : bucketSize(std::max<size_t>(bucketSize, 37)) { buckets.resize(bucketSize); }
   DataStore() = delete;                             // default constructor is deleted
   DataStore(const DataStore&) = delete;             // copy constructor is deleted
   DataStore(DataStore&&) = delete;                  // move constructor is deleted
@@ -1131,6 +1132,7 @@ size_t DataStore::hash(const std::string& code) {
     // convert the character to lowercase and compute its hash value
     size_t charValue = static_cast<size_t>(std::tolower(static_cast<unsigned char>(c)));
     // update the hash value using the character value
+    // bucketsize is used instead of buckets.size() to avoid recomputing the size for each character
     hash = (hash * 31 + charValue) % bucketSize;
   }
   return hash;
