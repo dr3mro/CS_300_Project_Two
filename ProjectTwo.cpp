@@ -148,7 +148,7 @@ class DataStore {
   void remove(const std::string& code);  // removes a course from the data store
 
   const std::optional<const Course*> get(const std::string& code);  // get a course by code
-  const std::vector<Course*>& getAll();                             // returns a list of all courses
+  const std::vector<const Course*>& getAll();                       // returns a list of all courses
 
   void initSortedList();  // creates a sorted list of all courses
 
@@ -166,11 +166,11 @@ class DataStore {
   void sort();  // sorts the list of all courses
 
   // private variables
-  size_t bucketSize;                     // the size of the hash map buckets
-  size_t hash(const std::string& code);  // computes the hash of a course code
-  std::vector<Node*> buckets;            // the hash map buckets
-  std::vector<Course*> coursesList;      // the sorted list of courses
-  bool isCourseListCurrent = false;      // whether the course list is up-to-date
+  size_t bucketSize;                       // the size of the hash map buckets
+  size_t hash(const std::string& code);    // computes the hash of a course code
+  std::vector<Node*> buckets;              // the hash map buckets
+  std::vector<const Course*> coursesList;  // the sorted list of courses
+  bool isCourseListCurrent = false;        // whether the course list is up-to-date
 };
 
 /******************************************************************************************
@@ -1001,7 +1001,7 @@ const std::optional<const Course*> DataStore::get(const std::string& code) {
  * Returns:
  *   - a vector of pointers to all courses
  *********************************************************************************************/
-const std::vector<Course*>& DataStore::getAll() {
+const std::vector<const Course*>& DataStore::getAll() {
   if (!isCourseListCurrent) {
     initSortedList();
   }
