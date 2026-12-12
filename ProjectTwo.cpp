@@ -29,7 +29,7 @@ struct Status {
 };
 
 /*******************************************************************************************
- * Purpose: a CSV file with line count, validity, and loaded status.
+ * Purpose: a CSV file with line count, validity, fileName and data.
  ******************************************************************************************/
 struct Csv {
   size_t lineCount{};      // The number of lines in the CSV file.
@@ -155,6 +155,7 @@ class DataStore {
 
   void initSortedList();  // creates a sorted list of all courses
 
+  // FOR DEBUGGING ONLY
   void debug();  // prints the contents of the hash map and sorted list
 
  private:
