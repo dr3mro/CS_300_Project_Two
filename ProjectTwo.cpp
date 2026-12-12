@@ -121,8 +121,8 @@ struct MenuItem {
  ******************************************************************************************/
 class DataPresenter {
  public:
-  void displayCourseList(const std::vector<Course*>& courses);  // displays the course list to the user
-  void displayCourseDetails(const Course* course);              // displays the course details to the user
+  void displayCourseList(const std::vector<const Course*>& courses) const;  // displays the course list to the user
+  void displayCourseDetails(const Course* course) const;                    // displays the course details to the user
 };
 
 /*******************************************************************************************
@@ -157,9 +157,9 @@ class DataStore {
  private:
   // QuickSort
   // partitions a vector of Course* for the QuickSort algorithm
-  size_t partition(std::vector<Course*>& courses, size_t low, size_t high);
+  size_t partition(std::vector<const Course*>& courses, size_t low, size_t high);
   // sorts a vector of Course* using the QuickSort algorithm
-  void quickSort(std::vector<Course*>& courses, size_t low, size_t high);
+  void quickSort(std::vector<const Course*>& courses, size_t low, size_t high);
 
   void initList();  // creates a list of all courses
 
@@ -203,7 +203,7 @@ class DataController {
  public:
   DataController(const std::string& filename) : filename(filename) {}  // constructor
   void loadData();                                                     // loads the CSV data into the DataStore
-  const std::vector<Course*>& getCourses();                            // returns the list of courses
+  const std::vector<const Course*>& getCourses();                      // returns the list of courses
   std::optional<const Course*> findCourse(const std::string& code);    // finds a course by code
 
  private:
@@ -767,12 +767,12 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   const auto& coursesList = store->getAll();
 
   // pass 1: check every prerequisite exists, without changing anything
-  for (Course* course : coursesList) {
+  for (const Course* course : coursesList) {
     for (const Course* prerequisite : course->prerequisites) {
       if (store->get(prerequisite->courseCode) == std::nullopt) {
         status = {false, "Error: Prerequisite course not found: " + prerequisite->courseCode};
 
-        for (Course* course_to_delete : coursesList) {
+        for (const Course* course_to_delete : coursesList) {
           // delete each prerequisite; ~DataStore frees the courses
           for (Course* prerequisite_to_delete : course_to_delete->prerequisites) delete prerequisite_to_delete;
         }
@@ -782,7 +782,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
   }
 
   // pass 2: replace each placeholder with the real course
-  for (Course* course : coursesList) {
+  for (const Course* course : coursesList) {
     for (const Course* placeholder : course->prerequisites) {
       const Course* real = store->get(placeholder->courseCode).value();
       delete placeholder;
@@ -874,9 +874,9 @@ void DataController::loadData() {
  * Parameters:
  *   - none
  *********************************************************************************************/
-const std::vector<Course*>& DataController::getCourses() {
+const std::vector<const Course*>& DataController::getCourses() {
   // create an empty vector if the data is not loaded (static)
-  static const std::vector<Course*> empty;
+  static const std::vector<const Course*> empty;
 
   // return the empty vector if the data is not loaded
   if (!dataLoaded) {
@@ -1037,7 +1037,7 @@ void DataStore::debug() {
   }
   std::cout << std::endl;
   std::cout << "Sorted List Contents:" << std::endl;
-  for (Course* course : coursesList) {
+  for (const Course* course : coursesList) {
     std::cout << course->courseCode << ", ";
   }
   std::cout << std::endl;
@@ -1082,9 +1082,9 @@ void DataStore::sort() {
  *   - low: the low index of the vector to partition
  *   - high: the high index of the vector to partition
  *********************************************************************************************/
-size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t high) {
+size_t DataStore::partition(std::vector<const Course*>& courses, size_t low, size_t high) {
   // Choose the pivot element
-  Course* pivot = courses.at(high);
+  const Course* pivot = courses.at(high);
   size_t i = low - 1;
 
   // Iterate through the vector and swap elements as necessary
@@ -1108,7 +1108,7 @@ size_t DataStore::partition(std::vector<Course*>& courses, size_t low, size_t hi
  *   - low: the low index of the vector to sort
  *   - high: the high index of the vector to sort
  *********************************************************************************************/
-void DataStore::quickSort(std::vector<Course*>& courses, size_t low, size_t high) {
+void DataStore::quickSort(std::vector<const Course*>& courses, size_t low, size_t high) {
   if (low < high) {
     size_t pivot = partition(courses, low, high);
     // Recursively sort the sub-vectors
@@ -1147,7 +1147,7 @@ size_t DataStore::hash(const std::string& code) {
  * Parameters:
  *   - courses: the vector of Course* to display
  *********************************************************************************************/
-void DataPresenter::displayCourseList(const std::vector<Course*>& courses) {
+void DataPresenter::displayCourseList(const std::vector<const Course*>& courses) const {
   if (courses.empty()) {
     std::cout << "No courses available. Try to load course first." << std::endl;
     return;
@@ -1166,7 +1166,7 @@ void DataPresenter::displayCourseList(const std::vector<Course*>& courses) {
  * Parameters:
  *   - course: the course to display details for
  *********************************************************************************************/
-void DataPresenter::displayCourseDetails(const Course* course) {
+void DataPresenter::displayCourseDetails(const Course* course) const {
   std::cout << std::endl;
   std::cout << course->toDetailedString();
 }
