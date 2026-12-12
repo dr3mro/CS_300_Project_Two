@@ -227,14 +227,13 @@ class Menu {
 /*******************************************************************************************
  * Purpose: Manages the user interface.
  ******************************************************************************************/
-
-class App;  // forward declaration
 class UIController {
  public:
-  UIController() = default;   // default constructor
-  void initialize(App* app);  // initializes the UI controller with the given app
-  void run();                 // runs the UI controller
-  void requestExit();         // requests the menu to exit
+  UIController() = default;                                              // default constructor
+  void initialize();                                                     // initializes the UI controller
+  void run();                                                            // runs the UI controller
+  void requestExit();                                                    // requests the menu to exit
+  void setMenuItems(std::unique_ptr<std::vector<MenuItem>> _menuItems);  // sets the menu items to display
 
  private:
   std::unique_ptr<Menu> menu;       // the menu to display
@@ -245,13 +244,12 @@ class UIController {
  * Purpose: The main application class.
  ******************************************************************************************/
 class App {
-  friend class UIController;  // allows UIController to access private members of App
-
  public:
   App(const std::string& filename) : filename(filename) {}  // constructor
   void run();                                               // this is the main entry point
 
  private:
+  void initializeUI();           // initializes the menu system
   void actionLoadData();         // loads the data from the file
   void actionPrintCourseList();  // prints the list of courses
   void actionPrintCourse();      // prints the details of a course
@@ -484,10 +482,38 @@ void App::run() {
   dataPresenter = std::make_unique<DataPresenter>();            // create the data presenter
 
   // initialize the  UI controller
-  uIController->initialize(this);
+  initializeUI();
 
   // run the UI controller loop
   uIController->run();
+}
+
+/*
+ * Initializes the menu items for the UI controller.
+ * returns void
+ * parameters:
+ *  none
+ *
+ */
+void App::initializeUI() {
+  auto menuItems = std::make_unique<std::vector<MenuItem>>();
+
+  MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", [this]() { this->actionLoadData(); });
+  MenuItem menuItem2 = MenuItem(2, "Print Course List.", [this]() { this->actionPrintCourseList(); });
+  MenuItem menuItem3 = MenuItem(3, "Print Course.", [this]() { this->actionPrintCourse(); });
+  MenuItem menuItem4 = MenuItem(9, "Exit.", [this]() { this->actionExit(); });
+
+  // Add the menu items to the menu
+  menuItems->push_back(menuItem1);
+  menuItems->push_back(menuItem2);
+  menuItems->push_back(menuItem3);
+  menuItems->push_back(menuItem4);
+
+  // Set the menu items for the UI controller
+  uIController->setMenuItems(std::move(menuItems));
+
+  // Initialize the UI controller
+  uIController->initialize();
 }
 
 /*******************************************************************************************
@@ -543,23 +569,13 @@ void App::actionExit() {
  * UIController class
  ******************************************************************************************/
 /*******************************************************************************************
- * Initializes the UI controller with the given app.
+ * Initializes the UI controller
  *******************************************************************************************/
-void UIController::initialize(App* app) {
-  // Initialize the menu items
-  MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", std::bind(&App::actionLoadData, app));
-  MenuItem menuItem2 = MenuItem(2, "Print Course List.", std::bind(&App::actionPrintCourseList, app));
-  MenuItem menuItem3 = MenuItem(3, "Print Course.", std::bind(&App::actionPrintCourse, app));
-  MenuItem menuItem4 = MenuItem(9, "Exit.", std::bind(&App::actionExit, app));
 
-  // Add the menu items to the menu
-  menuItems.push_back(menuItem1);
-  menuItems.push_back(menuItem2);
-  menuItems.push_back(menuItem3);
-  menuItems.push_back(menuItem4);
-
+void UIController::initialize() {
   // Initialize the menu
   menu = std::make_unique<Menu>();
+  // Initialize the menu items
   menu->initialize(menuItems);
 }
 
@@ -575,6 +591,14 @@ void UIController::run() {
  * Purpose: Requests the menu to exit.
  ******************************************************************************************/
 void UIController::requestExit() { menu->stop(); }
+
+/*
+ * Sets the menu items to display.
+ *
+ */
+void UIController::setMenuItems(std::unique_ptr<std::vector<MenuItem>> _menuItems) {
+  menuItems = std::move(*_menuItems);
+}
 
 /******************************************************************************************
  * Purpose: Validates if the given filename is a valid file.
@@ -678,9 +702,9 @@ Status CsvReader::isValidCsv(const std::string& content) {
 
   size_t lineCount = 0;
   while (std::getline(in, line)) {
-    lineCount++;
     if (!line.empty() && line.back() == '\r') line.pop_back();  // remove trailing carriage return
     if (line.empty()) continue;                                 // skip blank lines
+    lineCount++;
 
     std::vector<std::string> fields;  // holds each field of the CSV line
     std::stringstream sstream(line);
