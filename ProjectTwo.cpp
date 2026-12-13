@@ -49,7 +49,8 @@ struct Csv {
 struct Course {
   Course(const std::string& courseCode, const std::string& courseName, std::list<Course*> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
-  Course() = delete;                           // default constructor to protect against empty courses
+  Course() = delete;  // default constructor to protect against empty courses
+  virtual ~Course() = default;
   Course(const Course&) = default;             // copy constructor
   Course(Course&&) = default;                  // move constructor
   Course& operator=(const Course&) = default;  // copy assignment operator
@@ -146,7 +147,10 @@ class DataStore {
 
  public:
   // Buckets can't be smaller than 37 (prime) to minimize collisions and ensure its not ZERO
-  DataStore(size_t bucketSize) : bucketSize(nextPrime(std::max(bucketSize, size_t(37)))) { buckets.resize(bucketSize); }
+  DataStore(size_t _bucketSize) : bucketSize(nextPrime(std::max(_bucketSize, size_t(37)))) {
+    // std::cout << "DataStore: bucketSize=" << _bucketSize << " -> nextPrime=" << this->bucketSize << std::endl;
+    buckets.resize(bucketSize);
+  }
   DataStore() = delete;                             // default constructor is deleted
   DataStore(const DataStore&) = delete;             // copy constructor is deleted
   DataStore(DataStore&&) = delete;                  // move constructor is deleted
@@ -642,7 +646,6 @@ std::optional<std::string> App::promptForFilename() {
       chosen = csvpath.value() + "/" + input;  // User selected a file from the list
     } else {
       chosen = csvpath.value() + "/" + options.at(choice - 1);  // User selected a file from the list
-      return chosen;
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
@@ -698,7 +701,7 @@ Status FileReader::isValidFile(const std::string& filename) {
 
   // Checks if the file exists and is a regular file.
   if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
-    status = {true, "File is valid."};
+    status = {true, "OK: File is found."};
   } else {
     status = {false, "Error: File not found."};
   }
@@ -820,8 +823,8 @@ Status CsvReader::isValidCsv(const std::string& content) {
  *******************************************************************************************/
 std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
   // Create a new DataStore with a bucket size based on the number of lines in the CSV
-  // The bucket size is set to twice the number of lines, with a minimum of 37
-  auto store = std::make_unique<DataStore>(std::max(csv.lineCount * 2, size_t(37)));
+  // The bucket size is set to next prime of twice the number of lines, with a minimum of 37
+  auto store = std::make_unique<DataStore>(csv.lineCount * 2);
 
   // Parse each line of the CSV into a Course object and add it to the DataStore
   std::istringstream input(csv.data);  // Create an input stream from the CSV data
@@ -839,9 +842,9 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
       store->addCourse(course.value());  // new course: the store keeps its placeholders
     } else {
       for (Course* placeholder : course.value()->prerequisites) {
-        delete placeholder;  // duplicate: free its placeholders
+        delete placeholder;  // free its placeholders
       }
-      delete course.value();  // duplicate: free the course
+      delete course.value();  // free the course
     }
   }
   // create the sorted course list
