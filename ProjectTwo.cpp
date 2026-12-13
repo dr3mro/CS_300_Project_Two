@@ -158,7 +158,7 @@ class DataStore {
   DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
   ~DataStore();                                     // destructor
 
-  void addCourse(Course* course);  // adds a course to the data store
+  bool addCourse(Course* course);  // adds a course to the data store
   /*
    * Both removeCourse and deleteCourse use the same hash index to find the course to remove.
    * removeCourse marks the course as removed, while deleteCourse frees the course's memory.
@@ -643,9 +643,9 @@ std::optional<std::string> App::promptForFilename() {
     if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
       if (!std::getline(std::cin, input) || input.empty()) continue;
-      chosen = path + "/" + input;  // User selected a file from the list
+      chosen = (std::filesystem::path(path) / input).string();  // User selected a file from the list
     } else {
-      chosen = path + "/" + options.at(choice - 1);  // User selected a file from the list
+      chosen = (std::filesystem::path(path) / options.at(choice - 1)).string();  // User selected a file from the list
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
@@ -837,14 +837,11 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
     // If the course is not valid, skip it
     if (course == std::nullopt) continue;
 
-    // If the course is valid and not already in the store, add it
-    if (store->get(course.value()->courseCode) == std::nullopt) {
-      store->addCourse(course.value());  // new course: the store keeps its placeholders
-    } else {
-      for (Course* placeholder : course.value()->prerequisites) {
-        delete placeholder;  // free its placeholders
-      }
-      delete course.value();  // free the course
+    // add the course, or update it if the code already exists (last one wins)
+    if (!store->addCourse(course.value())) {
+      // update: course now holds the OLD placeholders, free them and the shell
+      for (Course* placeholder : course.value()->prerequisites) delete placeholder;
+      delete course.value();
     }
   }
   // create the sorted course list
@@ -1016,27 +1013,27 @@ DataStore::~DataStore() {
 
 /********************************************************************************************
  * Purpose: Adds a course to the DataStore
+ * returns: true if the course was added, false if the course already exists and was updated
  * Parameters:
  *   - course: the course to add
  ********************************************************************************************/
-void DataStore::addCourse(Course* course) {
+bool DataStore::addCourse(Course* course) {
   size_t index = hash(course->courseCode);  // compute the hash of the course code
 
-  Node* node = buckets.at(index);  // get the node at the hash index
-
-  while (node != nullptr) {                // traverse the linked list at the hash index
-    if (*node->course == *course) {        // if the course is found, update it  (compare by course code)
-      *node->course = std::move(*course);  // update in place by move so the prerequisite list
-                                           // dont reference the old course
-      delete course;                       // free the memory of the placeholder course
+  for (Node* node = buckets.at(index); node != nullptr; node = node->next) {
+    if (*node->course == *course) {  // existing code: update the stored course in place
+      // swap so the store gets the new data and course gets the old data,
+      // the stored pointer never changes, so links to it stay valid
+      std::swap(node->course->courseName, course->courseName);
+      std::swap(node->course->prerequisites, course->prerequisites);
+      node->course->removed = false;  // an updated course is active again
       isCourseListCurrent = false;
-      return;
+      return false;  // updated: caller still owns course (now holding the old data)
     }
-    node = node->next;  // move to the next node
   }
-  // if the course is not found, add it to the front of the linked list
   buckets.at(index) = new Node{course, buckets.at(index)};
   isCourseListCurrent = false;
+  return true;
 }
 
 /*********************************************************************************************
