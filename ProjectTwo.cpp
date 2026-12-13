@@ -27,7 +27,7 @@
 
 class sString : public std::string {
  public:
-  const std::string toString() const { return std::string(*this); }
+  std::string toString() const { return std::string(*this); }
 
   // true if both strings are equal ignoring case (no temporary strings)
   bool equalsIgnoreCase(const std::string& str) const {
@@ -163,7 +163,7 @@ struct Course {
 
   // equality and inequality operators
   bool operator==(const Course& other) const { return this->courseCode.equalsIgnoreCase(other.courseCode); }
-  bool operator==(const sString& other) const { return this->courseCode.equalsIgnoreCase(sString(other)); }
+  bool operator==(const sString& other) const { return this->courseCode.equalsIgnoreCase(other); }
   bool operator!=(const Course& other) const { return !(*this == other); }
   bool operator!=(const sString& other) const { return !(*this == other); }
 
@@ -383,7 +383,7 @@ int main(int argc, char* argv[]) {
   std::optional<sString> csvpath;
 
   for (size_t i = 0; i < args.size(); ++i) {
-    if (args[i] == sString("-f")) {
+    if (args[i].toString() == "-f") {
       if (++i < args.size()) {
         filename = args[i];
         std::cout << "File selected: " << *filename << std::endl;
@@ -399,7 +399,7 @@ int main(int argc, char* argv[]) {
         return 1;
       }
 
-    } else if (args[i] == sString("-p")) {
+    } else if (args[i].toString() == "-p") {
       if (++i < args.size()) {
         csvpath = args[i];
         std::filesystem::path path = std::filesystem::path(csvpath->toString());
@@ -411,7 +411,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "No CSV path provided" << std::endl;
         return 1;
       }
-    } else if (args[i] == sString("-h") || args[i] == sString("--help")) {
+    } else if (args[i].toString() == "-h" || args[i].toString() == "--help") {
       printUsage(argv[0]);
       return 0;
     } else {
@@ -477,7 +477,7 @@ void Menu::runMenu() {
     std::stringstream iss(line);  // parse the user's input
     size_t choice;                // the user's menu choice
     char extra;                   // any extra characters in the input
-    if (!(iss >> choice) || (iss >> extra)) {
+    if (line.find('-') != sString::npos || !(iss >> choice) || (iss >> extra)) {
       std::cout << "Invalid input, enter a number.\n";  // invalid input, prompt the user to enter a number
       continue;
     }
