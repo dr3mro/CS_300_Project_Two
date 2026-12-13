@@ -47,18 +47,21 @@ class sString : public std::string {
  public:
   std::string toString() { return std::string(*this); }
 
+  // Compares this string to another string case-insensitively.
   bool equalsIgnoreCase(const sString& str) const {
     if (size() != str.size()) return false;
     // compare the strings case-insensitively
     return this->toLower() == str.toLower();
   }
 
+  // Compares this string to another string case-insensitively.
   bool lessIgnoreCase(const std::string& str) const {
     return std::lexicographical_compare(begin(), end(), str.begin(), str.end(), [](unsigned char x, unsigned char y) {
       return std::tolower(x) < std::tolower(y);
     });
   }
 
+  // Converts the string to uppercase.
   sString toUpper() const {
     sString result(*this);
     // convert the string to uppercase
@@ -66,6 +69,7 @@ class sString : public std::string {
     return result;
   }
 
+  // Converts the string to lowercase.
   sString toLower() const {
     sString result(*this);
     // convert the string to lowercase
@@ -108,7 +112,14 @@ class sString : public std::string {
     return *this;
   }
 
+  // Compares this string to another string case-insensitively.
   bool operator<(const sString& str) const { return lessIgnoreCase(str); }
+
+  // Compares this string to another string case-insensitively.
+  bool operator==(const sString& str) const { return equalsIgnoreCase(str); }
+
+  // Compares this string to another string case-insensitively.
+  bool operator!=(const sString& str) const { return !equalsIgnoreCase(str); }
 };
 
 /*******************************************************************************************
