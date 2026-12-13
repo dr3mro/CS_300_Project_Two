@@ -717,8 +717,8 @@ std::optional<sString> App::promptForFilename() {
                    .string();  // User selected a file from the list
     }
 
-    std::cout << "File selected: " << chosen.value() << std::endl;
-    return chosen;
+    std::cout << "File selected: " << chosen.value().trim() << std::endl;
+    return chosen->trim();
   }
 }
 /*******************************************************************************************
