@@ -2,3 +2,4 @@ build/
 build-leaks/
 .cache
 .DS_Store
+build-asan/
