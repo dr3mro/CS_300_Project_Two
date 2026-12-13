@@ -27,6 +27,7 @@
 
 class sString : public std::string {
  public:
+  // converts the string to a std::string
   std::string toString() const { return std::string(*this); }
 
   // true if both strings are equal ignoring case (no temporary strings)
