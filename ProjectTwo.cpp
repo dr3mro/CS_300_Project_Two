@@ -590,6 +590,12 @@ void App::actionPrintCourseList() {
  * Prints the details of a course.
  ******************************************************************************************/
 void App::actionPrintCourse() {
+  // check if nothing to search yet
+  if (!dataController->isDataLoaded()) {
+    std::cout << "No courses available. Try to load course first." << std::endl;
+    return;
+  }
+
   sString code;
   std::cout << "What course do you want to know about? ";
   // use getline to read the course code
@@ -709,7 +715,11 @@ std::optional<sString> App::promptForFilename() {
 
     if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
-      if (!std::getline(std::cin, input) || input.empty()) continue;
+
+      if (!std::getline(std::cin, input)) return std::nullopt;
+      input = input.trim();  // trim the typed name before joining it to the path
+      if (input.empty()) continue;
+
       chosen =
           (std::filesystem::path(path.toString()) / input.toString()).string();  // User selected a file from the list
     } else {
@@ -717,8 +727,8 @@ std::optional<sString> App::promptForFilename() {
                    .string();  // User selected a file from the list
     }
 
-    std::cout << "File selected: " << chosen.value().trim() << std::endl;
-    return chosen->trim();
+    std::cout << "File selected: " << chosen.value() << std::endl;
+    return chosen;
   }
 }
 /*******************************************************************************************
@@ -1036,7 +1046,7 @@ const std::vector<const Course*>& DataController::getCourses() {
 
   // return the empty vector if the data is not loaded
   if (!dataLoaded) {
-    std::cerr << "Data not loaded" << std::endl;
+    // std::cerr << "Data not loaded" << std::endl;
     return empty;
   } else {
     // return the course list from the DataStore
