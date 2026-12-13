@@ -2,6 +2,7 @@
  * Author: Amr Osman <amr.osman@snhu.edu>
  * Date: 2026-12-07
  * SNHU CS300 - 7-1 Submit Project Two
+ * This program needs c++20 compiler support
  */
 /******************************************************************************************
  * include of needed headers
@@ -46,9 +47,9 @@ struct Csv {
  ******************************************************************************************/
 
 struct Course {
-  Course(std::string courseCode, std::string courseName, std::list<Course*> prerequisites)
+  Course(const std::string& courseCode, const std::string& courseName, std::list<Course*> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
-  Course() = delete;                           // default constructor
+  Course() = delete;                           // default constructor to protect against empty courses
   Course(const Course&) = default;             // copy constructor
   Course(Course&&) = default;                  // move constructor
   Course& operator=(const Course&) = default;  // copy assignment operator
@@ -68,6 +69,7 @@ struct Course {
     std::stringstream sstream;
     sstream << courseCode << " - " << courseName << std::endl;
     sstream << "Prerequisites: ";
+
     // if there are no prerequisites, display "None"
     if (prerequisites.empty()) {
       sstream << "None";
@@ -102,7 +104,7 @@ struct Course {
   std::string courseCode;            // the course code of the course
   std::string courseName;            // the name of the course
   std::list<Course*> prerequisites;  // the prerequisites of the course
-  bool removed{false};               // soft delete flag
+  bool removed{false};               // soft delete flag (Tombstone)
 };
 
 /******************************************************************************************
@@ -110,7 +112,7 @@ struct Course {
  ******************************************************************************************/
 
 struct MenuItem {
-  MenuItem() = delete;                             // default constructor is deleted to prevent default initialization
+  MenuItem() = delete;                             // default constructor is deleted to prevent empty item
   MenuItem(const MenuItem&) = default;             // copy constructor is defaulted to allow copying
   MenuItem(MenuItem&&) = default;                  // move constructor is defaulted to allow moving
   MenuItem& operator=(const MenuItem&) = default;  // copy assignment operator is defaulted to allow copying
@@ -143,10 +145,8 @@ class DataStore {
   };
 
  public:
-  // Buckets can't be smaller than 37 to minimize collisions and ensure its not ZERO
-  DataStore(size_t bucketSize) : bucketSize(std::max<size_t>(bucketSize, 37)) {
-    buckets.resize(std::max<size_t>(bucketSize, 37));
-  }
+  // Buckets can't be smaller than 37 (prime) to minimize collisions and ensure its not ZERO
+  DataStore(size_t bucketSize) : bucketSize(nextPrime(std::max(bucketSize, size_t(37)))) { buckets.resize(bucketSize); }
   DataStore() = delete;                             // default constructor is deleted
   DataStore(const DataStore&) = delete;             // copy constructor is deleted
   DataStore(DataStore&&) = delete;                  // move constructor is deleted
@@ -170,7 +170,7 @@ class DataStore {
 
   void initSortedList();  // creates a sorted list of all courses
 
-  // FOR DEBUGGING ONLY
+  // FOR DEBUGGING ONLY [cmake -S . -B build -DCOURSE_DEBUG=ON]
   void debug();  // prints the contents of the hash map and sorted list
 
  private:
@@ -184,9 +184,14 @@ class DataStore {
 
   void sort();  // sorts the list of all courses
 
+  bool isPrime(size_t n);  // returns true if n is prime
+
+  size_t nextPrime(size_t n);  // returns the next prime number greater than n
+
+  size_t hash(const std::string& code);  // computes the hash of a course code
+
   // private variables
-  size_t bucketSize;                       // the size of the hash map buckets
-  size_t hash(const std::string& code);    // computes the hash of a course code
+  size_t bucketSize{37};                   // the size of the hash map buckets
   std::vector<Node*> buckets;              // the hash map buckets
   std::vector<const Course*> coursesList;  // the sorted list of courses
   bool isCourseListCurrent = false;        // whether the course list is up-to-date
@@ -208,11 +213,11 @@ class FileReader {
 class CsvReader {
  public:
   static Csv readCsvFile(const std::string& filename, Status& status);  // reads the CSV file and returns a Csv object
-  static Status isValidCsv(const std::string& content);                 // checks if the CSV content is valid
-
   static std::optional<std::unique_ptr<DataStore>> parseCsv(const Csv& content,
                                                             Status& status);  // parses the CSV content into a DataStore
-  static std::optional<Course*> parseCourse(const std::string& rawline);      // parses a raw line into a Course object
+ private:
+  static Status isValidCsv(const std::string& content);                   // checks if the CSV content is valid
+  static std::optional<Course*> parseCourse(const std::string& rawline);  // parses a raw line into a Course object
 };
 
 /* *****************************************************************************************
@@ -222,7 +227,7 @@ class DataController {
  public:
   DataController(std::optional<std::string>& filename) : filename(filename) {}  // constructor
   void loadData();                                                              // loads the CSV data into the DataStore
-  const std::vector<const Course*>& getCourses();                               // returns the list of courses
+  const std::vector<const Course*>& getCourses();                               // returns the vector of courses ref
   std::optional<const Course*> findCourse(const std::string& code);             // finds a course by code
   bool isDataLoaded() const { return dataLoaded; }  // returns whether the data has been loaded
 
@@ -264,7 +269,7 @@ class UIController {
 };
 
 /******************************************************************************************
- * Purpose: The main application class.
+ * Purpose: The application class (orchestrates the UI and data controllers).
  ******************************************************************************************/
 class App {
  public:
@@ -311,10 +316,10 @@ int main(int argc, char* argv[]) {
     if (args[i] == "-f") {
       if (++i < args.size()) {
         filename = args[i];
-        std::cout << "File selected: " << filename.value() << std::endl;
+        std::cout << "File selected: " << *filename << std::endl;
         Status status;
         // Check if the file exists and is a regular file
-        CsvReader::readCsvFile(filename.value(), status);
+        CsvReader::readCsvFile(*filename, status);
         if (!status.ok) {
           std::cerr << status.message << std::endl;
           return 1;
@@ -327,11 +332,7 @@ int main(int argc, char* argv[]) {
     } else if (args[i] == "-p") {
       if (++i < args.size()) {
         csvpath = args[i];
-        if (!csvpath.has_value()) {
-          std::cerr << "No path provided" << std::endl;
-          return 1;
-        };
-        std::filesystem::path path = std::filesystem::path(csvpath.value());
+        std::filesystem::path path = std::filesystem::path(*csvpath);
         if (!std::filesystem::exists(path) || !std::filesystem::is_directory(path)) {
           std::cerr << "Invalid path: " << path << std::endl;
           return 1;
@@ -458,18 +459,20 @@ void App::run() {
  *
  */
 void App::initializeUI() {
+  // create the menu items object
   auto menuItems = std::make_unique<std::vector<MenuItem>>();
 
-  MenuItem menuItem1 = MenuItem(1, "Load Data Structure.", [this]() { this->actionLoadData(); });
-  MenuItem menuItem2 = MenuItem(2, "Print Course List.", [this]() { this->actionPrintCourseList(); });
-  MenuItem menuItem3 = MenuItem(3, "Print Course.", [this]() { this->actionPrintCourse(); });
-  MenuItem menuItem4 = MenuItem(9, "Exit.", [this]() { this->actionExit(); });
+  // create the menu items (id, display text, action)
+  MenuItem loadDS = MenuItem(1, "Load Data Structure.", [this]() { this->actionLoadData(); });
+  MenuItem printList = MenuItem(2, "Print Course List.", [this]() { this->actionPrintCourseList(); });
+  MenuItem printCourse = MenuItem(3, "Print Course.", [this]() { this->actionPrintCourse(); });
+  MenuItem quit = MenuItem(9, "Exit.", [this]() { this->actionExit(); });
 
   // Add the menu items to the menu
-  menuItems->push_back(menuItem1);
-  menuItems->push_back(menuItem2);
-  menuItems->push_back(menuItem3);
-  menuItems->push_back(menuItem4);
+  menuItems->push_back(loadDS);
+  menuItems->push_back(printList);
+  menuItems->push_back(printCourse);
+  menuItems->push_back(quit);
 
   // Set the menu items for the UI controller
   uIController->setMenuItems(std::move(menuItems));
@@ -632,9 +635,10 @@ std::optional<std::string> App::promptForFilename() {
     if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
       if (!std::getline(std::cin, input) || input.empty()) continue;
-      chosen = input;
+      chosen = csvpath.value() + "/" + input;  // User selected a file from the list
     } else {
       chosen = csvpath.value() + "/" + options.at(choice - 1);  // User selected a file from the list
+      return chosen;
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
@@ -1169,6 +1173,42 @@ void DataStore::sort() {
   // QuickSort
   if (coursesList.size() > 1) {
     quickSort(coursesList, 0, coursesList.size() - 1);
+  }
+}
+
+/*********************************************************************************************
+ * Purpose: Returns true if n is prime
+ * Returns:
+ *   - true if n is prime
+ *   - false otherwise
+ * Parameters:
+ *   - n: the number to check for primality
+ *********************************************************************************************/
+bool DataStore::isPrime(size_t n) {
+  if (n <= 1) {
+    return false;
+  }
+  for (size_t i = 2; i * i <= n; i++) {
+    if (n % i == 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/*********************************************************************************************
+ * Purpose: Returns the next prime number greater than n
+ * Returns:
+ *   - the next prime number greater than n
+ * Parameters:
+ *   - n: the number to find the next prime for
+ *********************************************************************************************/
+size_t DataStore::nextPrime(size_t n) {
+  while (true) {
+    n++;
+    if (isPrime(n)) {
+      return n;
+    }
   }
 }
 

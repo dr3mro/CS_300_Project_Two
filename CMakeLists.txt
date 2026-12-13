@@ -7,6 +7,8 @@ if(NOT APPLE OR NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   message(FATAL_ERROR "ProjectTwo supports macOS with Clang only.")
 endif()
 
+
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -14,8 +16,14 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(ENABLE_SANITIZERS "Enable ASan and UBSan (turn OFF to use leaks)" ON)
+option(COURSE_DEBUG "Print the hash map and sorted list after loading" OFF)
+
 
 add_executable(ProjectTwo ProjectTwo.cpp)
+
+if(COURSE_DEBUG)
+  target_compile_definitions(ProjectTwo PRIVATE COURSE_DEBUG)
+endif()
 
 target_compile_options(ProjectTwo PRIVATE
     -Wall
