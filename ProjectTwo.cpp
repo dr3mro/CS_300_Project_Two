@@ -6,7 +6,7 @@
 /******************************************************************************************
  * include of needed headers
  ******************************************************************************************/
-#include <algorithm>   // std::transform, std::tolower
+#include <algorithm>   // std::transform
 #include <cctype>      // std::tolower
 #include <filesystem>  // std::filesystem::path
 #include <fstream>     // std::ifstream
@@ -96,6 +96,7 @@ struct Course {
   std::string courseCode;            // the course code of the course
   std::string courseName;            // the name of the course
   std::list<Course*> prerequisites;  // the prerequisites of the course
+  bool removed{false};               // soft delete flag
 };
 
 /******************************************************************************************
@@ -147,8 +148,9 @@ class DataStore {
   DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
   ~DataStore();                                     // destructor
 
-  void add(Course* course);              // adds a course to the data store
-  void remove(const std::string& code);  // removes a course from the data store
+  void addCourse(Course* course);              // adds a course to the data store
+  void removeCourse(const std::string& code);  // removes a course from the data store (soft delete)
+  void deleteCourse(const std::string& code);  // deletes a course from the data store
 
   const std::optional<const Course*> get(const std::string& code);  // get a course by code
   const std::vector<const Course*>& getAll();                       // returns a list of all courses
@@ -813,7 +815,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
 
     // If the course is valid and not already in the store, add it
     if (store->get(course.value()->courseCode) == std::nullopt) {
-      store->add(course.value());  // new course: the store keeps its placeholders
+      store->addCourse(course.value());  // new course: the store keeps its placeholders
     } else {
       for (Course* placeholder : course.value()->prerequisites) {
         delete placeholder;  // duplicate: free its placeholders
@@ -993,15 +995,16 @@ DataStore::~DataStore() {
  * Parameters:
  *   - course: the course to add
  ********************************************************************************************/
-void DataStore::add(Course* course) {
+void DataStore::addCourse(Course* course) {
   size_t index = hash(course->courseCode);  // compute the hash of the course code
 
   Node* node = buckets.at(index);  // get the node at the hash index
 
-  while (node != nullptr) {          // traverse the linked list at the hash index
-    if (*node->course == *course) {  // if the course is found, update it  (compare by course code)
-      delete node->course;           // free the old course
-      node->course = course;
+  while (node != nullptr) {                // traverse the linked list at the hash index
+    if (*node->course == *course) {        // if the course is found, update it  (compare by course code)
+      *node->course = std::move(*course);  // update in place by move so the prerequisite list
+                                           // dont reference the old course
+      delete course;                       // free the memory of the placeholder course
       isCourseListCurrent = false;
       return;
     }
@@ -1019,7 +1022,7 @@ void DataStore::add(Course* course) {
  * Parameters:
  *   - code: the course code to remove
  *********************************************************************************************/
-void DataStore::remove(const std::string& code) {
+void DataStore::deleteCourse(const std::string& code) {
   // find the course by code and remove it from the hash map
   size_t index = hash(code);       // compute the hash of the course code
   Node* node = buckets.at(index);  // get the node at the hash index
@@ -1038,6 +1041,23 @@ void DataStore::remove(const std::string& code) {
     }
     prev = node;        // update the previous node to the current node
     node = node->next;  // move to the next node in the linked list
+  }
+}
+
+/*
+ * Removes a course from the hash map by code (soft delete)
+ *
+ * Parameters:
+ *   - code: the course code to remove
+ */
+void DataStore::removeCourse(const std::string& code) {
+  // soft delete: keep the course in memory so prerequisite pointers stay valid
+  for (Node* node = buckets.at(hash(code)); node != nullptr; node = node->next) {
+    if (*node->course == code && !node->course->removed) {
+      node->course->removed = true;  // tombstone; ~DataStore frees it later
+      isCourseListCurrent = false;   // rebuild the sorted list without it
+      return;
+    }
   }
 }
 
@@ -1118,7 +1138,9 @@ void DataStore::initList() {
   coursesList.clear();  // clear the sorted courses list
   for (Node* node : buckets) {
     while (node != nullptr) {
-      coursesList.push_back(node->course);
+      if (!node->course->removed) {
+        coursesList.push_back(node->course);
+      }
       node = node->next;
     }
   }
