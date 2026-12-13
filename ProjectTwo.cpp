@@ -571,7 +571,7 @@ void App::actionLoadData() {
     }
   }
   auto chosen = promptForFilename();
-  if (!chosen.has_value()) return;
+  if (!chosen.has_value() || chosen.value().empty()) return;
   filename = chosen;
 
   std::cout << "Loading data...\n";
