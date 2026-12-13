@@ -75,7 +75,13 @@ struct Course {
       // iterate over each prerequisite and display its code
       sstream << std::endl;
       for (const auto prereq : prerequisites) {
-        sstream << '\t' << prereq->toString() << std::endl;
+        if (prereq == nullptr) {
+          sstream << '\t' << "---| DELETED |---" << std::endl;
+        } else if (prereq->removed) {
+          sstream << '\t' << prereq->toString() << " (removed)" << std::endl;
+        } else {
+          sstream << '\t' << prereq->toString() << std::endl;
+        }
       }
     }
     return sstream.str();
@@ -148,9 +154,16 @@ class DataStore {
   DataStore& operator=(DataStore&&) = delete;       // move assignment operator is deleted
   ~DataStore();                                     // destructor
 
-  void addCourse(Course* course);              // adds a course to the data store
+  void addCourse(Course* course);  // adds a course to the data store
+  /*
+   * Both removeCourse and deleteCourse use the same hash index to find the course to remove.
+   * removeCourse marks the course as removed, while deleteCourse frees the course's memory.
+   * deleteCourse is not safe to use as it does not update the course list, or prerequisites
+   * so it can cause use-after-free errors if prerequisites still point to the deleted course.
+   * Anyways, both are not used in the Application and only implemented for testing purposes.
+   */
   void removeCourse(const std::string& code);  // removes a course from the data store (soft delete)
-  void deleteCourse(const std::string& code);  // deletes a course from the data store
+  void deleteCourse(const std::string& code);  // Permanently deletes a course (unsafe if other courses reference it)
 
   const std::optional<const Course*> get(const std::string& code);  // get a course by code
   const std::vector<const Course*>& getAll();                       // returns a list of all courses
@@ -1016,7 +1029,7 @@ void DataStore::addCourse(Course* course) {
 }
 
 /*********************************************************************************************
- * Purpose: Removes a course from the DataStore by course code
+ * Purpose: Permanently deletes a course (unsafe if other courses reference it)
  * returns:
  *   - void
  * Parameters:
@@ -1074,7 +1087,7 @@ const std::optional<const Course*> DataStore::get(const std::string& code) {
   while (node != nullptr) {
     // if the course is found, return a pointer to it
     // using the equality operator to compare the course code (overloaded)
-    if (*node->course == code) return node->course;
+    if (*node->course == code && !node->course->removed) return node->course;
     node = node->next;  // move to the next node in the linked list
   }
   return std::nullopt;
