@@ -22,7 +22,7 @@
 
 /*
  * sString is a subclass of std::string that provides additional string manipulation methods.
- * like trim() and toLower() and toUpper() and caseInsensitiveCompare()
+ * like trim(), toLower(), toUpper(), equalsIgnoreCase() and lessIgnoreCase()
  */
 
 class sString : public std::string {
@@ -140,7 +140,7 @@ struct Course {
     if (prerequisites.empty()) {
       sstream << "None";
     } else {
-      // iterate over each prerequisite and display its code
+      // display its code and name
       sstream << std::endl;
       for (const auto prereq : prerequisites) {
         if (prereq == nullptr) {
@@ -202,7 +202,7 @@ class DataPresenter {
 
 /*******************************************************************************************
  * Purpose: Represents a data store for storing and retrieving course data.
- * it's simply a hash map of course codes to course names.
+ * it's simply a a chained hash map of course codes to Course pointers.
  ******************************************************************************************/
 class DataStore {
   struct Node {  // Purpose: a node in the hash map
@@ -211,7 +211,7 @@ class DataStore {
   };
 
  public:
-  // Buckets can't be smaller than 37 (prime) to minimize collisions and ensure its not ZERO
+  // Buckets at least 41 buckets (the next prime after 37) to minimize collisions and ensure its not ZERO
   DataStore(size_t _bucketSize) : bucketSize(nextPrime(std::max(_bucketSize, size_t(37)))) {
     // std::cout << "DataStore: bucketSize=" << _bucketSize << " -> nextPrime=" << this->bucketSize << std::endl;
     buckets.resize(bucketSize);
@@ -227,7 +227,7 @@ class DataStore {
   /*
    * Both removeCourse and deleteCourse use the same hash index to find the course to remove.
    * removeCourse marks the course as removed, while deleteCourse frees the course's memory.
-   * deleteCourse is not safe to use as it does not update the course list, or prerequisites
+   * deleteCourse leaves prerequisite pointers of other courses dangling
    * so it can cause use-after-free errors if prerequisites still point to the deleted course.
    * Anyways, both are not used in the Application and only implemented for testing purposes.
    */
@@ -243,7 +243,7 @@ class DataStore {
   void debug();  // prints the contents of the hash map and sorted list
 
  private:
-  // QuickSort
+  // Sorts coursesList in place by course code (QuickSort)
   // partitions a vector of Course* for the QuickSort algorithm
   size_t partition(std::vector<const Course*>& courses, size_t low, size_t high);
   // sorts a vector of Course* using the QuickSort algorithm
@@ -253,9 +253,9 @@ class DataStore {
 
   void sort();  // sorts the list of all courses
 
-  bool isPrime(const size_t number);  // returns true if n is prime
+  bool isPrime(const size_t number);  // returns true if number is prime
 
-  size_t nextPrime(const size_t number);  // returns the next prime number greater than n
+  size_t nextPrime(const size_t number);  // returns the next prime number greater than number
 
   size_t hash(const sString& code);  // computes the hash of a course code
 
@@ -267,7 +267,7 @@ class DataStore {
 };
 
 /******************************************************************************************
- * Purpose: This class reads a file and parses its contents into a std::string.
+ * Purpose: reads a whole file into a string
  ******************************************************************************************/
 class FileReader {
  public:
@@ -282,7 +282,7 @@ class FileReader {
 class CsvReader {
  public:
   static Csv readCsvFile(const sString& filename, Status& status);  // reads the CSV file and returns a Csv object
-  static std::optional<std::unique_ptr<DataStore>> parseCsv(const Csv& content,
+  static std::optional<std::unique_ptr<DataStore>> parseCsv(const Csv& csv,
                                                             Status& status);  // parses the CSV content into a DataStore
  private:
   static Status isValidCsv(const sString& content);                   // checks if the CSV content is valid
@@ -347,14 +347,13 @@ class App {
   void run();                                    // this is the main entry point
 
  private:
-  void initializeUI();           // initializes the menu system
-  void actionLoadData();         // loads the data from the file
-  void actionPrintCourseList();  // prints the list of courses
-  void actionPrintCourse();      // prints the details of a course
-  void actionExit();             // exits the application
-  std::vector<sString> getAvailableFiles(
-      const sString& csvpath);                 // returns a list of available CSV files in the current directory
-  std::optional<sString> promptForFilename();  // prompts the user for a filename
+  void initializeUI();                                             // initializes the menu system
+  void actionLoadData();                                           // loads the data from the file
+  void actionPrintCourseList();                                    // prints the list of courses
+  void actionPrintCourse();                                        // prints the details of a course
+  void actionExit();                                               // exits the application
+  std::vector<sString> getAvailableFiles(const sString& csvpath);  // returns a list of available CSV files
+  std::optional<sString> promptForFilename();                      // prompts the user for a filename
  private:
   std::optional<sString>& filename;                // the filename of the CSV data
   std::optional<sString>& csvpath;                 // the path of the CSV data
@@ -509,12 +508,12 @@ void App::run() {
   uIController = std::make_unique<UIController>();              // create the UI controller
   dataPresenter = std::make_unique<DataPresenter>();            // create the data presenter
 
-  // Load date if a filename is provided as argument
+  // Load data if a filename is provided as an argument
   if (filename.has_value()) {
     dataController->loadData();
   }
 
-  // initialize the  UI controller
+  // initialize the UIcontroller
   initializeUI();
 
   // run the UI controller loop
@@ -638,7 +637,7 @@ std::vector<sString> App::getAvailableFiles(const sString& path) {
   try {
     // Iterate through the current directory and collect CSV files
     for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(path.toString()))) {
-      // Print only regular files (exclude subdirectories)
+      // keep only regular .csv files
       if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
         options.push_back(entry.path().filename().string());
       }
@@ -667,7 +666,7 @@ std::optional<sString> App::promptForFilename() {
   // List available CSV files in the current directory and append manual entry and back
   std::vector<sString> options = getAvailableFiles(path);
 
-  // If no files are available, return nullopt
+  // If the folder could not be read, return nullopt
   if (options.empty()) return std::nullopt;
 
   // print new line before the options
@@ -724,7 +723,7 @@ std::optional<sString> App::promptForFilename() {
           (std::filesystem::path(path.toString()) / input.toString()).string();  // User selected a file from the list
     } else {
       chosen = (std::filesystem::path(path.toString()) / options.at(choice - 1).toString())
-                   .string();  // User selected a file from the list
+                   .string();  // User typed the filename manually
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
@@ -902,7 +901,8 @@ Status CsvReader::isValidCsv(const sString& content) {
  *******************************************************************************************/
 std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, Status& status) {
   // Create a new DataStore with a bucket size based on the number of lines in the CSV
-  // The bucket size is set to next prime of twice the number of lines, with a minimum of 37
+  // The bucket size is set to next prime of twice the number of lines,
+  // at least 41 buckets (the next prime after 37)
   auto store = std::make_unique<DataStore>(csv.lineCount * 2);
 
   // Parse each line of the CSV into a Course object and add it to the DataStore
@@ -1110,7 +1110,7 @@ bool DataStore::addCourse(Course* course) {
       return false;  // updated: caller still owns course (now holding the old data)
     }
   }
-  // new code: add it to the front of the linked list (1)
+  // front of the linked list, O(1)
   buckets.at(index) = new Node{course, buckets.at(index)};
   isCourseListCurrent = false;
   return true;
@@ -1249,7 +1249,7 @@ void DataStore::initList() {
 }
 
 /*********************************************************************************************
- * Purpose: Returns a sorted list of all courses in the hash map
+ * Purpose: Sorts coursesList in place by course code (QuickSort)
  * Returns:
  *   - a vector of pointers to all courses, sorted by course code
  *********************************************************************************************/
@@ -1263,7 +1263,7 @@ void DataStore::sort() {
 /*********************************************************************************************
  * Purpose: Returns true if number is prime
  * Returns:
- *   - true if n is prime
+ *   - true if number is prime
  *   - false otherwise
  * Parameters:
  *   - number: the number to check for
@@ -1279,7 +1279,7 @@ bool DataStore::isPrime(const size_t number) {
 /*********************************************************************************************
  * Purpose: Returns the next prime number greater than number
  * Returns:
- *   - the next prime number greater than n
+ *   - the next prime number greater than number
  * Parameters:
  *   - number: the number to find the next prime for
  *********************************************************************************************/
@@ -1302,6 +1302,7 @@ size_t DataStore::nextPrime(const size_t number) {
 size_t DataStore::partition(std::vector<const Course*>& courses, size_t low, size_t high) {
   // Choose the pivot element
   const Course* pivot = courses.at(high);
+  // may wrap when low == 0; the first i++ brings it back to 0
   size_t i = low - 1;
 
   // Iterate through the vector and swap elements as necessary
