@@ -643,9 +643,9 @@ std::optional<std::string> App::promptForFilename() {
     if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
       if (!std::getline(std::cin, input) || input.empty()) continue;
-      chosen = csvpath.value() + "/" + input;  // User selected a file from the list
+      chosen = path + "/" + input;  // User selected a file from the list
     } else {
-      chosen = csvpath.value() + "/" + options.at(choice - 1);  // User selected a file from the list
+      chosen = path + "/" + options.at(choice - 1);  // User selected a file from the list
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
