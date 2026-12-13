@@ -1,0 +1,35 @@
+File selected: csvtests/12_valid_forward_reference.csv
+OK: File exists
+OK: CSV file is valid
+CSV parsed successfully
+
+Welcome to the course planner.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Here is a sample schedule:
+CSCI100 - Intro
+CSCI200 - Data Structures
+CSCI300 - Algorithms
+CSCI400 - Capstone
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? What course do you want to know about? 
+CSCI100 - Intro
+Prerequisites: None
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Thank you for using the course planner!

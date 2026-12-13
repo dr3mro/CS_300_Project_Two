@@ -1,0 +1,36 @@
+File selected: csvtests/09_valid_cycle.csv
+OK: File exists
+OK: CSV file is valid
+CSV parsed successfully
+
+Welcome to the course planner.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Here is a sample schedule:
+CSCI100 - Cycle A
+CSCI200 - Cycle B
+CSCI300 - Cycle C
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? What course do you want to know about? 
+CSCI100 - Cycle A
+Prerequisites: 
+	CSCI200 - Cycle B
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Thank you for using the course planner!

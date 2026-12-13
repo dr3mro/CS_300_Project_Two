@@ -1,0 +1,136 @@
+
+Welcome to the course planner.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? 
+
+Available CSV files and options:
+1. 01_valid_original.csv
+2. 02_valid_crlf.csv
+3. 03_valid_no_trailing_newline.csv
+4. 04_valid_blank_lines.csv
+5. 05_valid_mixed_case.csv
+6. 06_valid_trailing_commas.csv
+7. 07_valid_duplicate_course.csv
+8. 08_valid_self_prereq.csv
+9. 09_valid_cycle.csv
+10. 10_valid_many_prereqs.csv
+11. 11_valid_duplicate_prereq.csv
+12. 12_valid_forward_reference.csv
+13. 13_valid_long_title.csv
+14. 14_valid_large_1000.csv
+15. 15_valid_already_sorted_5000.csv
+16. 20_invalid_missing_prereq.csv
+17. 21_invalid_empty.csv
+18. 22_invalid_only_blank_lines.csv
+19. 23_invalid_one_field.csv
+20. 24_invalid_empty_code.csv
+21. 25_invalid_empty_title.csv
+22. 26_invalid_header_row.csv
+23. 27_tricky_utf8_bom.csv
+24. 28_tricky_spaces_around_fields.csv
+25. 29_tricky_quoted_comma_title.csv
+26. 30_tricky_tab_separated.csv
+27. 31_tricky_binary_garbage.csv
+28. Manually type the filename ...
+29. Back
+
+Select an option: 1-29: Please enter the filename with path: File selected: csvtests/21_invalid_empty.csv
+Loading data...
+OK: File exists
+Error: no data
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? 
+
+Available CSV files and options:
+1. 01_valid_original.csv
+2. 02_valid_crlf.csv
+3. 03_valid_no_trailing_newline.csv
+4. 04_valid_blank_lines.csv
+5. 05_valid_mixed_case.csv
+6. 06_valid_trailing_commas.csv
+7. 07_valid_duplicate_course.csv
+8. 08_valid_self_prereq.csv
+9. 09_valid_cycle.csv
+10. 10_valid_many_prereqs.csv
+11. 11_valid_duplicate_prereq.csv
+12. 12_valid_forward_reference.csv
+13. 13_valid_long_title.csv
+14. 14_valid_large_1000.csv
+15. 15_valid_already_sorted_5000.csv
+16. 20_invalid_missing_prereq.csv
+17. 21_invalid_empty.csv
+18. 22_invalid_only_blank_lines.csv
+19. 23_invalid_one_field.csv
+20. 24_invalid_empty_code.csv
+21. 25_invalid_empty_title.csv
+22. 26_invalid_header_row.csv
+23. 27_tricky_utf8_bom.csv
+24. 28_tricky_spaces_around_fields.csv
+25. 29_tricky_quoted_comma_title.csv
+26. 30_tricky_tab_separated.csv
+27. 31_tricky_binary_garbage.csv
+28. Manually type the filename ...
+29. Back
+
+Select an option: 1-29: Error: Invalid choice
+
+Available CSV files and options:
+1. 01_valid_original.csv
+2. 02_valid_crlf.csv
+3. 03_valid_no_trailing_newline.csv
+4. 04_valid_blank_lines.csv
+5. 05_valid_mixed_case.csv
+6. 06_valid_trailing_commas.csv
+7. 07_valid_duplicate_course.csv
+8. 08_valid_self_prereq.csv
+9. 09_valid_cycle.csv
+10. 10_valid_many_prereqs.csv
+11. 11_valid_duplicate_prereq.csv
+12. 12_valid_forward_reference.csv
+13. 13_valid_long_title.csv
+14. 14_valid_large_1000.csv
+15. 15_valid_already_sorted_5000.csv
+16. 20_invalid_missing_prereq.csv
+17. 21_invalid_empty.csv
+18. 22_invalid_only_blank_lines.csv
+19. 23_invalid_one_field.csv
+20. 24_invalid_empty_code.csv
+21. 25_invalid_empty_title.csv
+22. 26_invalid_header_row.csv
+23. 27_tricky_utf8_bom.csv
+24. 28_tricky_spaces_around_fields.csv
+25. 29_tricky_quoted_comma_title.csv
+26. 30_tricky_tab_separated.csv
+27. 31_tricky_binary_garbage.csv
+28. Manually type the filename ...
+29. Back
+
+Select an option: 1-29: 
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Data not loaded
+No courses available. Try to load course first.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Thank you for using the course planner!

@@ -1,0 +1,35 @@
+File selected: csvtests/05_valid_mixed_case.csv
+OK: File exists
+OK: CSV file is valid
+CSV parsed successfully
+
+Welcome to the course planner.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Here is a sample schedule:
+CSCI200 - Data Structures
+Csci101 - Intro to C++
+csci100 - Introduction to Computer Science
+math201 - Discrete Mathematics
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? What course do you want to know about? 
+csci100 - Introduction to Computer Science
+Prerequisites: None
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Thank you for using the course planner!

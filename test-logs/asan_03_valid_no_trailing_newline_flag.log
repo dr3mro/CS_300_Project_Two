@@ -1,0 +1,39 @@
+File selected: csvtests/03_valid_no_trailing_newline.csv
+OK: File exists
+OK: CSV file is valid
+CSV parsed successfully
+
+Welcome to the course planner.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Here is a sample schedule:
+CSCI100 - Introduction to Computer Science
+CSCI101 - Introduction to Programming in C++
+CSCI200 - Data Structures
+CSCI300 - Introduction to Algorithms
+CSCI301 - Advanced Programming in C++
+CSCI350 - Operating Systems
+CSCI400 - Large Software Development
+MATH201 - Discrete Mathematics
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? What course do you want to know about? 
+CSCI100 - Introduction to Computer Science
+Prerequisites: None
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Thank you for using the course planner!

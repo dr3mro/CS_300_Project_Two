@@ -1,0 +1,32 @@
+File selected: csvtests/27_tricky_utf8_bom.csv
+OK: File exists
+OK: CSV file is valid
+Error: Prerequisite course not found: MATH201
+
+Welcome to the course planner.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Data not loaded
+No courses available. Try to load course first.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? What course do you want to know about? Data not loaded
+Course not found.
+
+Menu:
+1. Load Data Structure.
+2. Print Course List.
+3. Print Course.
+9. Exit.
+
+What would you like to do? Thank you for using the course planner!
