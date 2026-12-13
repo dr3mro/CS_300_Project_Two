@@ -133,7 +133,7 @@ struct Course {
   // convert the course to a detailed string representation
   sString toDetailedString() const {
     std::stringstream sstream;
-    sstream << courseCode << " - " << courseName << std::endl;
+    sstream << courseCode << ", " << courseName << std::endl;
     sstream << "Prerequisites: ";
 
     // if there are no prerequisites, display "None"
@@ -157,7 +157,7 @@ struct Course {
   // convert the course to a string representation
   sString toString() const {
     std::stringstream sstream;
-    sstream << courseCode << " - " << courseName;
+    sstream << courseCode << ", " << courseName;
     return sstream.str();
   }
 
