@@ -252,8 +252,9 @@ class UIController {
  ******************************************************************************************/
 class App {
  public:
-  App(std::optional<std::string>& filename) : filename(filename) {}  // constructor
-  void run();                                                        // this is the main entry point
+  App(std::optional<std::string>& filename, std::optional<std::string>& csvpath)
+      : filename(filename), csvpath(csvpath) {}  // constructor
+  void run();                                    // this is the main entry point
 
  private:
   void initializeUI();                             // initializes the menu system
@@ -264,7 +265,8 @@ class App {
   std::vector<std::string> getAvailableFiles();    // returns a list of available CSV files in the current directory
   std::optional<std::string> promptForFilename();  // prompts the user for a filename
  private:
-  std::optional<std::string> filename;             // the filename of the CSV data
+  std::optional<std::string>& filename;            // the filename of the CSV data
+  std::optional<std::string>& csvpath;             // the path of the CSV data
   std::unique_ptr<UIController> uIController;      // the user interface controller
   std::unique_ptr<DataController> dataController;  // the data controller
   std::unique_ptr<DataPresenter> dataPresenter;    // the data presenter
@@ -277,64 +279,60 @@ void printUsage(char* executable) {
   std::cout << "Usage: " << std::endl;
   std::cout << executable << " -f <filename>" << std::endl;
   std::cout << executable << " -h | --help" << std::endl;
+  std::cout << executable << " -p <csvpath>" << std::endl;
+  std::cout << std::endl;
 }
 
 /******************************************************************************************
  * Purpose: ( MAIN ) Entry point of the application.
  ******************************************************************************************/
 int main(int argc, char* argv[]) {
+  std::vector<std::string> args(argv + 1, argv + argc);
   std::optional<std::string> filename;
-  // Check if the user requested help
-  if (argc == 2) {
-    if (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help") {
-      // Print usage message and exit with success
-      printUsage(argv[0]);
-      return 0;
-    } else if (std::string(argv[1]) != "-f") {  // Invalid option
-      std::cerr << "Invalid option: " << argv[1] << std::endl;
-      printUsage(argv[0]);
-      return 1;
-    } else if (std::string(argv[1]) == "-f") {  // No filename provided
-      std::cerr << "No filename provided" << std::endl;
-      printUsage(argv[0]);
-      return 1;
-    }
-  } else if (argc == 3) {
-    if (std::string(argv[1]) == "-f") {
-      // assign the filename from the command line argument
-      filename = argv[2];
+  std::optional<std::string> csvpath;
 
-      if (!filename.has_value()) {
-        std::cerr << "No filename provided" << std::endl;
-        printUsage(argv[0]);
-        return 1;
+  for (size_t i = 0; i < args.size(); ++i) {
+    if (args[i] == "-f") {
+      if (i + 1 < args.size()) {
+        filename = args[i + 1];
+        if (!filename.has_value()) {
+          std::cerr << "No filename provided" << std::endl;
+          return 1;
+        };
+        Status status;
+        // Check if the file exists and is a regular file
+        CsvReader::readCsvFile(filename.value(), status);
+        if (!status.ok) {
+          // If the file does not exist or is not a regular file,
+          // print error message and exit with error
+          std::cerr << status.message << std::endl;
+          return 1;
+        } else {
+          std::cout << "File selected: " << filename.value() << std::endl;
+          std::cout << status.message << std::endl;
+        }
       }
 
-      Status status;
-      // Check if the file exists and is a regular file
-      CsvReader::readCsvFile(filename.value(), status);
-      if (!status.ok) {
-        // If the file does not exist or is not a regular file,
-        // print error message and exit with error
-        std::cerr << status.message << std::endl;
-        return 1;
-      } else {
-        std::cout << "File selected: " << filename.value() << std::endl;
-        std::cout << status.message << std::endl;
+    } else if (args[i] == "-p") {
+      if (i + 1 < args.size()) {
+        csvpath = args[i + 1];
+        if (!csvpath.has_value()) {
+          std::cerr << "No path provided" << std::endl;
+          return 1;
+        };
+        std::filesystem::path path = std::filesystem::path(csvpath.value());
+        if (!std::filesystem::exists(path) || !std::filesystem::is_directory(path)) {
+          std::cerr << "Invalid path: " << path << std::endl;
+          return 1;
+        }
       }
+    } else if (args[i] == "-h" || args[i] == "--help") {
+      printUsage(argv[0]);
     }
-  } else if (argc > 3) {
-    std::cerr << "Invalid command line arguments: [";
-    for (int i = 3; i < argc; ++i) {
-      std::cerr << " " << argv[i];
-    }
-    std::cerr << " ]" << std::endl;
-    printUsage(argv[0]);
-    return 1;
   }
 
   // Create the app
-  std::unique_ptr<App> app = std::make_unique<App>(filename);
+  std::unique_ptr<App> app = std::make_unique<App>(filename, csvpath);
   app->run();  // run the app
   return 0;
 }
@@ -466,7 +464,7 @@ void App::initializeUI() {
 void App::actionLoadData() {
   if (filename.has_value()) {
     std::cout << "A CSV file (" << filename.value()
-              << ") is already loaded. Do you want to load a different file? (y/n): ";
+              << ") is already loaded. Do you want to load a different file? (y/N): ";
     std::string choice;
     if (!std::getline(std::cin, choice)) return;  // end of input: treat as "no"
 
@@ -528,9 +526,9 @@ void App::actionExit() {
 
 std::vector<std::string> App::getAvailableFiles() {
   std::vector<std::string> options;
-
+  csvpath = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
   // Iterate through the current directory and collect CSV files
-  for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path())) {
+  for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(csvpath.value()))) {
     // Print only regular files (exclude subdirectories)
     if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
       options.push_back(entry.path().filename().string());
@@ -547,6 +545,8 @@ std::vector<std::string> App::getAvailableFiles() {
  *   list of available files in the current directory
  */
 std::optional<std::string> App::promptForFilename() {
+  csvpath = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
+
   // List available CSV files  in the current directory and options
   std::vector<std::string> options = getAvailableFiles();
 
@@ -588,7 +588,7 @@ std::optional<std::string> App::promptForFilename() {
       getline(std::cin, input, '\n');  // Read the filename with path from the user
       filename = input;
     } else {
-      filename = options.at(choice - 1);  // User selected a file from the list
+      filename = csvpath.value() + "/" + options.at(choice - 1);  // User selected a file from the list
     }
 
     std::cout << "File selected: " << filename.value() << std::endl;

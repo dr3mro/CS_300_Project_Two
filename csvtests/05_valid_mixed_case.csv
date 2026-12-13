@@ -1,0 +1,4 @@
+math201,Discrete Mathematics
+csci100,Introduction to Computer Science
+Csci101,Intro to C++,CSCI100
+CSCI200,Data Structures,csci101,Math201
