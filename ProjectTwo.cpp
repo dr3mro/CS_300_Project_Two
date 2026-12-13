@@ -464,9 +464,23 @@ void App::initializeUI() {
  * Loads the data from the CSV file.
  */
 void App::actionLoadData() {
-  if (!filename.has_value()) {
-    filename = promptForFilename();
+  if (filename.has_value()) {
+    std::cout << "A CSV file (" << filename.value()
+              << ") is already loaded. Do you want to load a different file? (y/n): ";
+    std::string choice;
+    if (!std::getline(std::cin, choice)) return;  // end of input: treat as "no"
+
+    // skip leading spaces, then check the first character
+    size_t pos = choice.find_first_not_of(" \t");
+    if (pos == std::string::npos || std::tolower(static_cast<unsigned char>(choice[pos])) != 'y') {
+      return;  // empty or anything other than y/Y means "no"
+    } else {
+      filename = std::nullopt;
+    }
   }
+  filename = promptForFilename();
+  if (!filename.has_value()) return;
+
   std::cout << "Loading data...\n";
   dataController->loadData();  // load the data from the CSV file
 }
@@ -570,9 +584,11 @@ std::optional<std::string> App::promptForFilename() {
 
     if (choice == options.size() - 1) {  // User selected "Load File manually"
       std::cout << "Please enter the filename with path: ";
-      getline(std::cin, filename.value(), '\n');  // Read the filename with path from the user
+      std::string input;
+      getline(std::cin, input, '\n');  // Read the filename with path from the user
+      filename = input;
     } else {
-      filename = options[choice - 1];  // User selected a file from the list
+      filename = options.at(choice - 1);  // User selected a file from the list
     }
 
     std::cout << "File selected: " << filename.value() << std::endl;
