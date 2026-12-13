@@ -202,7 +202,7 @@ class DataPresenter {
 
 /*******************************************************************************************
  * Purpose: Represents a data store for storing and retrieving course data.
- * it's simply a a chained hash map of course codes to Course pointers.
+ * it's simply a chained hash map of course codes to Course pointers.
  ******************************************************************************************/
 class DataStore {
   struct Node {  // Purpose: a node in the hash map
@@ -211,7 +211,7 @@ class DataStore {
   };
 
  public:
-  // Buckets at least 41 buckets (the next prime after 37) to minimize collisions and ensure its not ZERO
+  // At least 41 buckets (the next prime after 37) to reduce collisions and keep it non-zero
   DataStore(size_t _bucketSize) : bucketSize(nextPrime(std::max(_bucketSize, size_t(37)))) {
     // std::cout << "DataStore: bucketSize=" << _bucketSize << " -> nextPrime=" << this->bucketSize << std::endl;
     buckets.resize(bucketSize);
@@ -243,10 +243,9 @@ class DataStore {
   void debug();  // prints the contents of the hash map and sorted list
 
  private:
-  // Sorts coursesList in place by course code (QuickSort)
   // partitions a vector of Course* for the QuickSort algorithm
   size_t partition(std::vector<const Course*>& courses, size_t low, size_t high);
-  // sorts a vector of Course* using the QuickSort algorithm
+  // Sorts coursesList in place by course code (QuickSort)
   void quickSort(std::vector<const Course*>& courses, size_t low, size_t high);
 
   void initList();  // creates a list of all courses
@@ -295,7 +294,7 @@ class CsvReader {
 class DataController {
  public:
   DataController(std::optional<sString>& filename) : filename(filename) {}  // constructor
-  void loadData();                                                          // loads the CSV data into the DataStore
+  bool loadData();                                                          // loads the CSV data into the DataStore
   const std::vector<const Course*>& getCourses();                           // returns the vector of courses ref
   std::optional<const Course*> findCourse(const sString& code);             // finds a course by code
   bool isDataLoaded() const { return dataLoaded; }                          // returns whether the data has been loaded
@@ -569,12 +568,18 @@ void App::actionLoadData() {
       return;  // empty or anything other than y/Y means "no"
     }
   }
+
   auto chosen = promptForFilename();
   if (!chosen.has_value() || chosen.value().empty()) return;
-  filename = chosen;
+
+  std::optional<sString> previous = filename;  // the file that is loaded now (if any)
+  filename = chosen;                           // loadData reads the shared filename
 
   std::cout << "Loading data...\n";
-  dataController->loadData();  // load the data from the CSV file
+  if (!dataController->loadData()) {  // load failed: the old data is still loaded
+    std::cerr << "Failed to load data, loaded data intact." << std::endl;
+    filename = previous;  // so keep the old filename too
+  }
 }
 
 /*******************************************************************************************
@@ -720,10 +725,10 @@ std::optional<sString> App::promptForFilename() {
       if (input.empty()) continue;
 
       chosen =
-          (std::filesystem::path(path.toString()) / input.toString()).string();  // User selected a file from the list
+          (std::filesystem::path(path.toString()) / input.toString()).string();  // User typed the filename manually
     } else {
       chosen = (std::filesystem::path(path.toString()) / options.at(choice - 1).toString())
-                   .string();  // User typed the filename manually
+                   .string();  // User selected a file from the list
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
@@ -867,8 +872,9 @@ Status CsvReader::isValidCsv(const sString& content) {
 
   size_t lineCount = 0;
   while (std::getline(in, line)) {
-    if (!line.empty() && line.back() == '\r') line.pop_back();  // remove trailing carriage return
-    if (line.empty()) continue;                                 // skip blank lines
+    line = line.trim();          // remove leading/trailing whitespace
+    if (line.empty()) continue;  // skip blank lines
+
     lineCount++;
 
     std::vector<sString> fields;  // holds each field of the CSV line
@@ -995,24 +1001,23 @@ std::optional<Course*> CsvReader::parseCourse(const sString& rawline) {
 
 /********************************************************************************************
  * Purpose: Loads the CSV data into the DataStore
+ * Returns: true if the data was loaded successfully, false otherwise
  ********************************************************************************************/
-void DataController::loadData() {
+bool DataController::loadData() {
   Status status;
   // Read the CSV file and validate its contents
   Csv csv{};
 
   if (!filename.has_value()) {
     std::cerr << "No filename provided" << std::endl;
-    return;
+    return false;
   }
 
   csv = CsvReader::readCsvFile(*filename, status);
   // Check if the CSV file was read successfully
   if (!status.ok) {
     std::cerr << status.message << std::endl;
-    dataStore.reset();
-    dataLoaded = false;
-    return;
+    return false;  // keep the previously loaded data (if any)
   } else {
     std::cout << status.message << std::endl;
   }
@@ -1020,18 +1025,17 @@ void DataController::loadData() {
   // Parse the CSV data into a DataStore
   std::optional<std::unique_ptr<DataStore>> store = CsvReader::parseCsv(csv, status);
   if (status.ok) {
-    dataStore = std::move(store.value());
+    dataStore = std::move(store.value());  // only now is the old store replaced (and freed)
     std::cout << status.message << std::endl;
     dataLoaded = true;
   } else {
     std::cerr << status.message << std::endl;
-    dataStore.reset();
-    dataLoaded = false;
-    return;
+    return false;  // keep the previously loaded data (if any)
   }
 #ifdef COURSE_DEBUG
   dataStore->debug();
 #endif
+  return true;
 }
 
 /*********************************************************************************************
@@ -1062,8 +1066,6 @@ const std::vector<const Course*>& DataController::getCourses() {
  ********************************************************************************************/
 std::optional<const Course*> DataController::findCourse(const sString& code) {
   if (!dataLoaded) {
-    // return nullopt if the data is not loaded
-    std::cerr << "Data not loaded" << std::endl;
     return std::nullopt;
   }
   // Find the course by code in the DataStore
@@ -1251,7 +1253,7 @@ void DataStore::initList() {
 /*********************************************************************************************
  * Purpose: Sorts coursesList in place by course code (QuickSort)
  * Returns:
- *   - a vector of pointers to all courses, sorted by course code
+ *   - void
  *********************************************************************************************/
 void DataStore::sort() {
   // QuickSort
