@@ -47,14 +47,14 @@ class sString : public std::string {
  public:
   std::string toString() { return std::string(*this); }
 
-  // Compares this string to another string case-insensitively.
-  bool equalsIgnoreCase(const sString& str) const {
+  // true if both strings are equal ignoring case (no temporary strings)
+  bool equalsIgnoreCase(const std::string& str) const {
     if (size() != str.size()) return false;
-    // compare the strings case-insensitively
-    return this->toLower() == str.toLower();
+    return std::equal(begin(), end(), str.begin(),
+                      [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
   }
 
-  // Compares this string to another string case-insensitively.
+  // true if this string comes before str ignoring case (used for sorting)
   bool lessIgnoreCase(const std::string& str) const {
     return std::lexicographical_compare(begin(), end(), str.begin(), str.end(), [](unsigned char x, unsigned char y) {
       return std::tolower(x) < std::tolower(y);
@@ -77,22 +77,13 @@ class sString : public std::string {
     return result;
   }
 
-  // trim the string by removing the preceeding and trailing whitespace
+  // return a copy without leading and trailing whitespace ("" if only whitespace)
   sString trim() const {
-    if (empty()) return *this;
-    // remove the preceeding and trailing whitespace
-    size_t start = 0;
-    size_t end = std::string::size() - 1;
-    // find the first non-whitespace character
-    while (start < end && std::isspace(std::string::at(start))) {
-      ++start;
-    }
-    // find the last non-whitespace character
-    while (end > start && std::isspace(std::string::at(end))) {
-      --end;
-    }
-    // return the trimmed string
-    return sString(std::string::substr(start, end - start + 1));
+    const char* whitespace = " \t\r\n\f\v";
+    size_t start = find_first_not_of(whitespace);
+    if (start == std::string::npos) return sString();  // empty or only whitespace
+    size_t end = find_last_not_of(whitespace);
+    return sString(substr(start, end - start + 1));
   }
 
   sString() = default;                                     // Default constructor
@@ -612,7 +603,7 @@ void App::actionPrintCourse() {
   } while (code.empty());
 
   // find the course by code
-  std::optional<const Course*> course = dataController->findCourse(code.trim());
+  std::optional<const Course*> course = dataController->findCourse(code);
 
   // if the course is found, display its details, otherwise display an error message
   if (course != std::nullopt) {
