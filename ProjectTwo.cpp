@@ -480,8 +480,6 @@ void App::actionLoadData() {
     size_t pos = choice.find_first_not_of(" \t");
     if (pos == std::string::npos || std::tolower(static_cast<unsigned char>(choice[pos])) != 'y') {
       return;  // empty or anything other than y/Y means "no"
-    } else {
-      filename = std::nullopt;
     }
   }
   auto chosen = promptForFilename();
@@ -567,56 +565,67 @@ std::vector<std::string> App::getAvailableFiles() {
 std::optional<std::string> App::promptForFilename() {
   csvpath = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
 
-  // List available CSV files  in the current directory and options
+  // List available CSV files in the current directory and append manual entry and back
   std::vector<std::string> options = getAvailableFiles();
+
+  // If no files are available, return nullopt
   if (options.empty()) return std::nullopt;
-  // Prompt the user to select a file
+
+  // print new line before the options
   std::cout << std::endl;
 
   size_t choice;      // User's choice of file index
   std::string line;   // User's input line
   std::string extra;  // Extra input (discarded)
+
   // Loop until a valid choice is made
-  do {
+  while (true) {
     // Display the available options
     std::cout << std::endl << "Available CSV files and options:" << std::endl;
 
     size_t index = 1;  // Index of the first option
+
+    // Print the available options
     for (const auto& file : options) {
       std::cout << index++ << ". " << file << std::endl;
     }
 
     std::cout << std::endl;                                                   // Blank line before the prompt
     std::cout << "Select an option: " << 1 << "-" << options.size() << ": ";  // Prompt the user to select an option
+
+    // Read the user's input line
     if (!std::getline(std::cin, line)) {
       return std::nullopt;
-    }  // Read the user's input line
-    std::istringstream iss(line);  // Parse the user's input line
+    }
 
+    // Parse the user's input line
+    std::istringstream iss(line);
+
+    // Validate the user's input
     if (!(iss >> choice) || iss >> extra || choice < 1 || choice > options.size()) {
       std::cerr << "Error: Invalid choice" << std::endl;
-      continue;
+      continue;  // ask again
     }
 
-    if (choice == options.size()) {  // User selected "back"
-      return std::nullopt;
+    if (choice == options.size()) {
+      return std::nullopt;  // User selected "Back"
     }
 
-    if (choice == options.size() - 1) {  // User selected "Load File manually"
+    std::optional<std::string> chosen;
+    std::string input;
+
+    if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
-      std::string input;
-      getline(std::cin, input, '\n');  // Read the filename with path from the user
-      filename = input;
+      if (!std::getline(std::cin, input) || input.empty()) continue;
+      chosen = input;
     } else {
-      filename = csvpath.value() + "/" + options.at(choice - 1);  // User selected a file from the list
+      chosen = csvpath.value() + "/" + options.at(choice - 1);  // User selected a file from the list
     }
 
-    std::cout << "File selected: " << filename.value() << std::endl;
-  } while (!filename.has_value());
-
-  return filename;
+    std::cout << "File selected: " << chosen.value() << std::endl;
+    return chosen;
+  }
 }
-
 /*******************************************************************************************
  * UIController class
  ******************************************************************************************/
