@@ -188,9 +188,9 @@ class DataStore {
 
   void sort();  // sorts the list of all courses
 
-  bool isPrime(size_t n);  // returns true if n is prime
+  bool isPrime(const size_t number);  // returns true if n is prime
 
-  size_t nextPrime(size_t n);  // returns the next prime number greater than n
+  size_t nextPrime(const size_t number);  // returns the next prime number greater than n
 
   size_t hash(const std::string& code);  // computes the hash of a course code
 
@@ -1031,6 +1031,7 @@ bool DataStore::addCourse(Course* course) {
       return false;  // updated: caller still owns course (now holding the old data)
     }
   }
+  // new code: add it to the front of the linked list (1)
   buckets.at(index) = new Node{course, buckets.at(index)};
   isCourseListCurrent = false;
   return true;
@@ -1181,39 +1182,33 @@ void DataStore::sort() {
 }
 
 /*********************************************************************************************
- * Purpose: Returns true if n is prime
+ * Purpose: Returns true if number is prime
  * Returns:
  *   - true if n is prime
  *   - false otherwise
  * Parameters:
- *   - n: the number to check for primality
+ *   - number: the number to check for
  *********************************************************************************************/
-bool DataStore::isPrime(size_t n) {
-  if (n <= 1) {
-    return false;
-  }
-  for (size_t i = 2; i * i <= n; i++) {
-    if (n % i == 0) {
-      return false;
-    }
-  }
+bool DataStore::isPrime(const size_t number) {
+  if (number < 2) return false;
+  if (number % 2 == 0) return number == 2;
+  for (size_t i = 3; i * i <= number; i += 2)  // odd divisors only
+    if (number % i == 0) return false;
   return true;
 }
 
 /*********************************************************************************************
- * Purpose: Returns the next prime number greater than n
+ * Purpose: Returns the next prime number greater than number
  * Returns:
  *   - the next prime number greater than n
  * Parameters:
- *   - n: the number to find the next prime for
+ *   - number: the number to find the next prime for
  *********************************************************************************************/
-size_t DataStore::nextPrime(size_t n) {
-  while (true) {
-    n++;
-    if (isPrime(n)) {
-      return n;
-    }
-  }
+size_t DataStore::nextPrime(const size_t number) {
+  if (number < 2) return 2;
+  size_t n = (number + 1) | 1;  // first odd number after number
+  while (!isPrime(n)) n += 2;   // advance to the next odd candidate
+  return n;
 }
 
 /*********************************************************************************************
