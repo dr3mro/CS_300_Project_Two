@@ -20,24 +20,6 @@
 #include <string>      // std::string
 #include <vector>      // std::vector
 
-/******************************************************************************************
- * Purpose: the status of an operation, including whether it was successful and a message.
- ******************************************************************************************/
-struct Status {
-  bool ok{false};         // Whether the operation was successful.
-  std::string message{};  // The message associated with the status.
-};
-
-/*******************************************************************************************
- * Purpose: a CSV file with line count, validity, fileName and data.
- ******************************************************************************************/
-struct Csv {
-  size_t lineCount{};      // The number of lines in the CSV file.
-  bool isValid{false};     // Whether the CSV file is valid.
-  std::string fileName{};  // The name of the CSV file.
-  std::string data{};      // The data in the CSV file.
-};
-
 /*
  * sString is a subclass of std::string that provides additional string manipulation methods.
  * like trim() and toLower() and toUpper() and caseInsensitiveCompare()
@@ -45,7 +27,7 @@ struct Csv {
 
 class sString : public std::string {
  public:
-  std::string toString() { return std::string(*this); }
+  const std::string toString() const { return std::string(*this); }
 
   // true if both strings are equal ignoring case (no temporary strings)
   bool equalsIgnoreCase(const std::string& str) const {
@@ -113,6 +95,24 @@ class sString : public std::string {
   bool operator!=(const sString& str) const { return !equalsIgnoreCase(str); }
 };
 
+/******************************************************************************************
+ * Purpose: the status of an operation, including whether it was successful and a message.
+ ******************************************************************************************/
+struct Status {
+  bool ok{false};     // Whether the operation was successful.
+  sString message{};  // The message associated with the status.
+};
+
+/*******************************************************************************************
+ * Purpose: a CSV file with line count, validity, fileName and data.
+ ******************************************************************************************/
+struct Csv {
+  size_t lineCount{};   // The number of lines in the CSV file.
+  bool isValid{false};  // Whether the CSV file is valid.
+  sString fileName{};   // The name of the CSV file.
+  sString data{};       // The data in the CSV file.
+};
+
 /*******************************************************************************************
  * Purpose: a course with a course code, name, and prerequisites.
  * @param courseCode The course code of the course.
@@ -121,7 +121,7 @@ class sString : public std::string {
  ******************************************************************************************/
 
 struct Course {
-  Course(const std::string& courseCode, const std::string& courseName, std::list<Course*> prerequisites)
+  Course(const sString& courseCode, const sString& courseName, std::list<Course*> prerequisites)
       : courseCode(courseCode), courseName(courseName), prerequisites(prerequisites) {}
   Course() = delete;  // default constructor to protect against empty courses
   virtual ~Course() = default;
@@ -131,7 +131,7 @@ struct Course {
   Course& operator=(Course&&) = default;       // move assignment operator
 
   // convert the course to a detailed string representation
-  std::string toDetailedString() const {
+  sString toDetailedString() const {
     std::stringstream sstream;
     sstream << courseCode << " - " << courseName << std::endl;
     sstream << "Prerequisites: ";
@@ -155,7 +155,7 @@ struct Course {
     return sstream.str();
   }
   // convert the course to a string representation
-  std::string toString() const {
+  sString toString() const {
     std::stringstream sstream;
     sstream << courseCode << " - " << courseName;
     return sstream.str();
@@ -163,9 +163,9 @@ struct Course {
 
   // equality and inequality operators
   bool operator==(const Course& other) const { return this->courseCode.equalsIgnoreCase(other.courseCode); }
-  bool operator==(const std::string& other) const { return this->courseCode.equalsIgnoreCase(sString(other)); }
+  bool operator==(const sString& other) const { return this->courseCode.equalsIgnoreCase(sString(other)); }
   bool operator!=(const Course& other) const { return !(*this == other); }
-  bool operator!=(const std::string& other) const { return !(*this == other); }
+  bool operator!=(const sString& other) const { return !(*this == other); }
 
   sString courseCode;                // the course code of the course
   sString courseName;                // the name of the course
@@ -183,11 +183,11 @@ struct MenuItem {
   MenuItem(MenuItem&&) = default;                  // move constructor is defaulted to allow moving
   MenuItem& operator=(const MenuItem&) = default;  // copy assignment operator is defaulted to allow copying
   MenuItem& operator=(MenuItem&&) = default;       // move assignment operator is defaulted to allow moving
-  MenuItem(size_t _id, const std::string& _displayText, std::function<void()> _action)
+  MenuItem(size_t _id, const sString& _displayText, std::function<void()> _action)
       : id(_id), displayText(_displayText), action(_action) {}
 
   size_t id;                     // the ID of the menu item
-  std::string displayText;       // the display text of the menu item
+  sString displayText;           // the display text of the menu item
   std::function<void()> action;  // the action to perform when the menu item is selected
 };
 
@@ -231,11 +231,11 @@ class DataStore {
    * so it can cause use-after-free errors if prerequisites still point to the deleted course.
    * Anyways, both are not used in the Application and only implemented for testing purposes.
    */
-  void removeCourse(const std::string& code);  // removes a course from the data store (soft delete)
-  void deleteCourse(const std::string& code);  // Permanently deletes a course (unsafe if other courses reference it)
+  void removeCourse(const sString& code);  // removes a course from the data store (soft delete)
+  void deleteCourse(const sString& code);  // Permanently deletes a course (unsafe if other courses reference it)
 
-  const std::optional<const Course*> get(const std::string& code);  // get a course by code
-  const std::vector<const Course*>& getAll();                       // returns a list of all courses
+  const std::optional<const Course*> get(const sString& code);  // get a course by code
+  const std::vector<const Course*>& getAll();                   // returns a list of all courses
 
   void initSortedList();  // creates a sorted list of all courses
 
@@ -257,7 +257,7 @@ class DataStore {
 
   size_t nextPrime(const size_t number);  // returns the next prime number greater than n
 
-  size_t hash(const std::string& code);  // computes the hash of a course code
+  size_t hash(const sString& code);  // computes the hash of a course code
 
   // private variables
   size_t bucketSize{37};                   // the size of the hash map buckets
@@ -271,9 +271,9 @@ class DataStore {
  ******************************************************************************************/
 class FileReader {
  public:
-  static Status isValidFile(const std::string& filename);  // checks if the file exists and is a regular file
-  static std::string readFile(const std::string& filename,
-                              Status& status);  // reads the file and returns its contents as a string
+  static Status isValidFile(const sString& filename);  // checks if the file exists and is a regular file
+  static sString readFile(const sString& filename,
+                          Status& status);  // reads the file and returns its contents as a string
 };
 
 /******************************************************************************************
@@ -281,12 +281,12 @@ class FileReader {
  ******************************************************************************************/
 class CsvReader {
  public:
-  static Csv readCsvFile(const std::string& filename, Status& status);  // reads the CSV file and returns a Csv object
+  static Csv readCsvFile(const sString& filename, Status& status);  // reads the CSV file and returns a Csv object
   static std::optional<std::unique_ptr<DataStore>> parseCsv(const Csv& content,
                                                             Status& status);  // parses the CSV content into a DataStore
  private:
-  static Status isValidCsv(const std::string& content);                   // checks if the CSV content is valid
-  static std::optional<Course*> parseCourse(const std::string& rawline);  // parses a raw line into a Course object
+  static Status isValidCsv(const sString& content);                   // checks if the CSV content is valid
+  static std::optional<Course*> parseCourse(const sString& rawline);  // parses a raw line into a Course object
 };
 
 /* *****************************************************************************************
@@ -294,15 +294,15 @@ class CsvReader {
  *******************************************************************************************/
 class DataController {
  public:
-  DataController(std::optional<std::string>& filename) : filename(filename) {}  // constructor
-  void loadData();                                                              // loads the CSV data into the DataStore
-  const std::vector<const Course*>& getCourses();                               // returns the vector of courses ref
-  std::optional<const Course*> findCourse(const std::string& code);             // finds a course by code
-  bool isDataLoaded() const { return dataLoaded; }  // returns whether the data has been loaded
+  DataController(std::optional<sString>& filename) : filename(filename) {}  // constructor
+  void loadData();                                                          // loads the CSV data into the DataStore
+  const std::vector<const Course*>& getCourses();                           // returns the vector of courses ref
+  std::optional<const Course*> findCourse(const sString& code);             // finds a course by code
+  bool isDataLoaded() const { return dataLoaded; }                          // returns whether the data has been loaded
 
  private:
   std::unique_ptr<DataStore> dataStore;  // the data store for the courses
-  std::optional<std::string>& filename;  // the filename of the CSV data
+  std::optional<sString>& filename;      // the filename of the CSV data
   bool dataLoaded = false;               // whether the data has been loaded
 };
 
@@ -342,7 +342,7 @@ class UIController {
  ******************************************************************************************/
 class App {
  public:
-  App(std::optional<std::string>& filename, std::optional<std::string>& csvpath)
+  App(std::optional<sString>& filename, std::optional<sString>& csvpath)
       : filename(filename), csvpath(csvpath) {}  // constructor
   void run();                                    // this is the main entry point
 
@@ -352,12 +352,12 @@ class App {
   void actionPrintCourseList();  // prints the list of courses
   void actionPrintCourse();      // prints the details of a course
   void actionExit();             // exits the application
-  std::vector<std::string> getAvailableFiles(
-      const std::string& csvpath);                 // returns a list of available CSV files in the current directory
-  std::optional<std::string> promptForFilename();  // prompts the user for a filename
+  std::vector<sString> getAvailableFiles(
+      const sString& csvpath);                 // returns a list of available CSV files in the current directory
+  std::optional<sString> promptForFilename();  // prompts the user for a filename
  private:
-  std::optional<std::string>& filename;            // the filename of the CSV data
-  std::optional<std::string>& csvpath;             // the path of the CSV data
+  std::optional<sString>& filename;                // the filename of the CSV data
+  std::optional<sString>& csvpath;                 // the path of the CSV data
   std::unique_ptr<UIController> uIController;      // the user interface controller
   std::unique_ptr<DataController> dataController;  // the data controller
   std::unique_ptr<DataPresenter> dataPresenter;    // the data presenter
@@ -378,12 +378,12 @@ void printUsage(char* executable) {
  * Purpose: ( MAIN ) Entry point of the application.
  ******************************************************************************************/
 int main(int argc, char* argv[]) {
-  std::vector<std::string> args(argv + 1, argv + argc);
-  std::optional<std::string> filename;
-  std::optional<std::string> csvpath;
+  std::vector<sString> args(argv + 1, argv + argc);
+  std::optional<sString> filename;
+  std::optional<sString> csvpath;
 
   for (size_t i = 0; i < args.size(); ++i) {
-    if (args[i] == "-f") {
+    if (args[i] == sString("-f")) {
       if (++i < args.size()) {
         filename = args[i];
         std::cout << "File selected: " << *filename << std::endl;
@@ -399,10 +399,10 @@ int main(int argc, char* argv[]) {
         return 1;
       }
 
-    } else if (args[i] == "-p") {
+    } else if (args[i] == sString("-p")) {
       if (++i < args.size()) {
         csvpath = args[i];
-        std::filesystem::path path = std::filesystem::path(*csvpath);
+        std::filesystem::path path = std::filesystem::path(csvpath->toString());
         if (!std::filesystem::exists(path) || !std::filesystem::is_directory(path)) {
           std::cerr << "Invalid path: " << path << std::endl;
           return 1;
@@ -411,7 +411,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "No CSV path provided" << std::endl;
         return 1;
       }
-    } else if (args[i] == "-h" || args[i] == "--help") {
+    } else if (args[i] == sString("-h") || args[i] == sString("--help")) {
       printUsage(argv[0]);
       return 0;
     } else {
@@ -468,7 +468,7 @@ void Menu::runMenu() {
     return;  // Exit the menu loop if the menu is empty
   }
 
-  std::string line;
+  sString line;
   while (running) {  // main menu loop
     showMenu();      // show the menu to the user
     std::cout << "What would you like to do? ";
@@ -561,12 +561,12 @@ void App::actionLoadData() {
   if (filename.has_value() && dataController->isDataLoaded()) {
     std::cout << "A CSV file (" << filename.value()
               << ") is already loaded. Do you want to load a different file? (y/N): ";
-    std::string choice;
+    sString choice;
     if (!std::getline(std::cin, choice)) return;  // end of input: treat as "no"
 
     // skip leading spaces, then check the first character
     size_t pos = choice.find_first_not_of(" \t");
-    if (pos == std::string::npos || std::tolower(static_cast<unsigned char>(choice[pos])) != 'y') {
+    if (pos == sString::npos || std::tolower(static_cast<unsigned char>(choice[pos])) != 'y') {
       return;  // empty or anything other than y/Y means "no"
     }
   }
@@ -626,12 +626,12 @@ void App::actionExit() {
  * returns a vector of file names + "Manually type the filename ..." + "Back"
  */
 
-std::vector<std::string> App::getAvailableFiles(const std::string& path) {
-  std::vector<std::string> options;
+std::vector<sString> App::getAvailableFiles(const sString& path) {
+  std::vector<sString> options;
 
   try {
     // Iterate through the current directory and collect CSV files
-    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(path))) {
+    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(path.toString()))) {
       // Print only regular files (exclude subdirectories)
       if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
         options.push_back(entry.path().filename().string());
@@ -654,12 +654,12 @@ std::vector<std::string> App::getAvailableFiles(const std::string& path) {
  *   if no filename is provided, prompt the user to select from a
  *   list of available files in the current directory
  */
-std::optional<std::string> App::promptForFilename() {
+std::optional<sString> App::promptForFilename() {
   // If no path is provided, use the current directory
   sString path = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
   path = path.trim();
   // List available CSV files in the current directory and append manual entry and back
-  std::vector<std::string> options = getAvailableFiles(path);
+  std::vector<sString> options = getAvailableFiles(path);
 
   // If no files are available, return nullopt
   if (options.empty()) return std::nullopt;
@@ -667,9 +667,9 @@ std::optional<std::string> App::promptForFilename() {
   // print new line before the options
   std::cout << std::endl;
 
-  size_t choice;      // User's choice of file index
-  std::string line;   // User's input line
-  std::string extra;  // Extra input (discarded)
+  size_t choice;  // User's choice of file index
+  sString line;   // User's input line
+  sString extra;  // Extra input (discarded)
 
   // Loop until a valid choice is made
   while (true) {
@@ -705,14 +705,15 @@ std::optional<std::string> App::promptForFilename() {
     }
 
     std::optional<sString> chosen;
-    std::string input;
+    sString input;
 
     if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
       if (!std::getline(std::cin, input) || input.empty()) continue;
-      chosen = (std::filesystem::path(path.toString()) / input).string();  // User selected a file from the list
+      chosen =
+          (std::filesystem::path(path.toString()) / input.toString()).string();  // User selected a file from the list
     } else {
-      chosen = (std::filesystem::path(path.toString()) / options.at(choice - 1))
+      chosen = (std::filesystem::path(path.toString()) / options.at(choice - 1).toString())
                    .string();  // User selected a file from the list
     }
 
@@ -761,11 +762,11 @@ void UIController::setMenuItems(std::unique_ptr<std::vector<MenuItem>> _menuItem
  *   - filename: The path of the file to validate.
  * Returns: A Status object indicating whether the file is valid and the associated message.
  ******************************************************************************************/
-Status FileReader::isValidFile(const std::string& filename) {
+Status FileReader::isValidFile(const sString& filename) {
   Status status;
 
   // create a path object from the filename
-  std::filesystem::path path = std::filesystem::path(filename);
+  std::filesystem::path path = std::filesystem::path(filename.toString());
 
   // Checks if the file exists and is a regular file.
   if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
@@ -783,15 +784,15 @@ Status FileReader::isValidFile(const std::string& filename) {
  *   - status: A Status object to store the result of the operation.
  * Returns: The contents of the file as a string, or an empty string if the file is invalid.
  *********************************************************************************************/
-std::string FileReader::readFile(const std::string& filename, Status& status) {
+sString FileReader::readFile(const sString& filename, Status& status) {
   status = isValidFile(filename);  // validates the file and updates the status
   if (!status.ok) {                // if the file is invalid, return an empty string
-    return std::string();
+    return sString();
   }
 
   // reads the file and returns its contents as a string
   std::stringstream ss;
-  std::string line;
+  sString line;
   std::ifstream file(filename);
   while (std::getline(file, line)) {  // reads each line of the file and appends it to the stringstream
     ss << line << std::endl;
@@ -811,12 +812,12 @@ std::string FileReader::readFile(const std::string& filename, Status& status) {
  *   - status: The status of the operation.
  * Returns : A Csv object containing the parsed CSV data.
  *******************************************************************************************/
-Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
+Csv CsvReader::readCsvFile(const sString& filename, Status& status) {
   Status fileStatus;  // declares the status of the file read operation
   Status csvStatus;   // declares the status of the CSV validation operation
 
   // reads the file and validates its contents as a CSV
-  std::string content = FileReader::readFile(filename, fileStatus);
+  sString content = FileReader::readFile(filename, fileStatus);
 
   if (!fileStatus.ok) {
     status = fileStatus;
@@ -850,10 +851,10 @@ Csv CsvReader::readCsvFile(const std::string& filename, Status& status) {
  * Parameters:
  *   content - The CSV content to validate.
  *******************************************************************************************/
-Status CsvReader::isValidCsv(const std::string& content) {
+Status CsvReader::isValidCsv(const sString& content) {
   // Checks if the CSV content is valid by parsing it line by line.
   std::istringstream in(content);  // creates a string stream from the CSV content
-  std::string line;                // holds each line of the CSV content
+  sString line;                    // holds each line of the CSV content
 
   size_t lineCount = 0;
   while (std::getline(in, line)) {
@@ -861,9 +862,9 @@ Status CsvReader::isValidCsv(const std::string& content) {
     if (line.empty()) continue;                                 // skip blank lines
     lineCount++;
 
-    std::vector<std::string> fields;  // holds each field of the CSV line
+    std::vector<sString> fields;  // holds each field of the CSV line
     std::stringstream sstream(line);
-    std::string str;
+    sString str;
     // Parse the line into fields using a comma as the delimiter
     while (std::getline(sstream, str, ',')) fields.push_back(sString(str).trim());
 
@@ -896,7 +897,7 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
 
   // Parse each line of the CSV into a Course object and add it to the DataStore
   std::istringstream input(csv.data);  // Create an input stream from the CSV data
-  std::string line;                    // Store each line of the CSV
+  sString line;                        // Store each line of the CSV
 
   while (std::getline(input, line)) {  // Read each line of the CSV
     // Parse the line into a Course object
@@ -951,14 +952,14 @@ std::optional<std::unique_ptr<DataStore>> CsvReader::parseCsv(const Csv& csv, St
  * Parameters:
  *   - rawline: The raw line to parse
  ********************************************************************************************/
-std::optional<Course*> CsvReader::parseCourse(const std::string& rawline) {
-  std::string line = rawline;
+std::optional<Course*> CsvReader::parseCourse(const sString& rawline) {
+  sString line = rawline;
   // Remove the trailing carriage return if present
   if (!line.empty() && line.back() == '\r') line.pop_back();
 
-  std::vector<std::string> fields;  // create a vector to store the fields
+  std::vector<sString> fields;      // create a vector to store the fields
   std::stringstream sstream(line);  // create a stringstream to parse the line
-  std::string str;                  // create a string to store each field
+  sString str;                      // create a string to store each field
 
   while (std::getline(sstream, str, ',')) fields.push_back(sString(str).trim());  // parse the line into fields
 
@@ -1049,7 +1050,7 @@ const std::vector<const Course*>& DataController::getCourses() {
  * Parameters:
  *   - code: the course code to search for
  ********************************************************************************************/
-std::optional<const Course*> DataController::findCourse(const std::string& code) {
+std::optional<const Course*> DataController::findCourse(const sString& code) {
   if (!dataLoaded) {
     // return nullopt if the data is not loaded
     std::cerr << "Data not loaded" << std::endl;
@@ -1112,7 +1113,7 @@ bool DataStore::addCourse(Course* course) {
  * Parameters:
  *   - code: the course code to remove
  *********************************************************************************************/
-void DataStore::deleteCourse(const std::string& code) {
+void DataStore::deleteCourse(const sString& code) {
   // find the course by code and remove it from the hash map
   size_t index = hash(code);       // compute the hash of the course code
   Node* node = buckets.at(index);  // get the node at the hash index
@@ -1140,7 +1141,7 @@ void DataStore::deleteCourse(const std::string& code) {
  * Parameters:
  *   - code: the course code to remove
  */
-void DataStore::removeCourse(const std::string& code) {
+void DataStore::removeCourse(const sString& code) {
   // soft delete: keep the course in memory so prerequisite pointers stay valid
   for (Node* node = buckets.at(hash(code)); node != nullptr; node = node->next) {
     if (*node->course == code && !node->course->removed) {
@@ -1159,7 +1160,7 @@ void DataStore::removeCourse(const std::string& code) {
  * Returns:
  *   - an optional pointer to the course if found, std::nullopt otherwise
  *********************************************************************************************/
-const std::optional<const Course*> DataStore::get(const std::string& code) {
+const std::optional<const Course*> DataStore::get(const sString& code) {
   Node* node = buckets.at(hash(code));  // get the node at the hash index
   while (node != nullptr) {
     // if the course is found, return a pointer to it
@@ -1330,7 +1331,7 @@ void DataStore::quickSort(std::vector<const Course*>& courses, size_t low, size_
  * Parameters:
  *   - code: the course code to hash
  *********************************************************************************************/
-size_t DataStore::hash(const std::string& code) {
+size_t DataStore::hash(const sString& code) {
   size_t hash = 0;
   // iterate over each character in the course code
   for (char c : code) {
