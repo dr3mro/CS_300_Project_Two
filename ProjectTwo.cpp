@@ -13,7 +13,6 @@
 #include <fstream>     // std::ifstream
 #include <functional>  // std::function
 #include <iostream>    // std::cout, std::endl
-#include <iterator>    // std::back_inserter
 #include <list>        // std::list
 #include <memory>      // std::unique_ptr
 #include <optional>    // std::optional
@@ -39,6 +38,79 @@ struct Csv {
   std::string data{};      // The data in the CSV file.
 };
 
+/*
+ * sString is a subclass of std::string that provides additional string manipulation methods.
+ * like trim() and toLower() and toUpper() and caseInsensitiveCompare()
+ */
+
+class sString : public std::string {
+ public:
+  std::string toString() { return std::string(*this); }
+
+  bool equalsIgnoreCase(const sString& str) const {
+    if (size() != str.size()) return false;
+    // compare the strings case-insensitively
+    return this->toLower() == str.toLower();
+  }
+
+  bool lessIgnoreCase(const std::string& str) const {
+    return std::lexicographical_compare(begin(), end(), str.begin(), str.end(), [](unsigned char x, unsigned char y) {
+      return std::tolower(x) < std::tolower(y);
+    });
+  }
+
+  sString toUpper() const {
+    sString result(*this);
+    // convert the string to uppercase
+    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return std::toupper(c); });
+    return result;
+  }
+
+  sString toLower() const {
+    sString result(*this);
+    // convert the string to lowercase
+    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return std::tolower(c); });
+    return result;
+  }
+
+  // trim the string by removing the preceeding and trailing whitespace
+  sString trim() const {
+    if (empty()) return *this;
+    // remove the preceeding and trailing whitespace
+    size_t start = 0;
+    size_t end = std::string::size() - 1;
+    // find the first non-whitespace character
+    while (start < end && std::isspace(std::string::at(start))) {
+      ++start;
+    }
+    // find the last non-whitespace character
+    while (end > start && std::isspace(std::string::at(end))) {
+      --end;
+    }
+    // return the trimmed string
+    return sString(std::string::substr(start, end - start + 1));
+  }
+
+  sString() = default;                                     // Default constructor
+  sString(const std::string& str) : std::string(str) {}    // Conversion constructor
+  sString(const char* str) : std::string(str) {}           // Conversion constructor
+  sString(const sString& str) : std::string(str) {}        // Copy constructor
+  sString(sString&& str) : std::string(std::move(str)) {}  // Move constructor
+
+  // Copy assignment operator
+  sString& operator=(const sString& str) {
+    std::string::operator=(str);
+    return *this;
+  }
+  // Move assignment operator
+  sString& operator=(sString&& str) {
+    std::string::operator=(std::move(str));
+    return *this;
+  }
+
+  bool operator<(const sString& str) const { return lessIgnoreCase(str); }
+};
+
 /*******************************************************************************************
  * Purpose: a course with a course code, name, and prerequisites.
  * @param courseCode The course code of the course.
@@ -55,15 +127,6 @@ struct Course {
   Course(Course&&) = default;                  // move constructor
   Course& operator=(const Course&) = default;  // copy assignment operator
   Course& operator=(Course&&) = default;       // move assignment operator
-
-  // used for case-insensitive string comparisons
-  std::string toLower(const std::string& string) const {
-    std::string lower;
-    // convert each character to lowercase and append to the result string
-    std::transform(string.begin(), string.end(), std::back_inserter(lower),
-                   [](unsigned char c) { return std::tolower(c); });
-    return lower;
-  }
 
   // convert the course to a detailed string representation
   std::string toDetailedString() const {
@@ -97,13 +160,13 @@ struct Course {
   }
 
   // equality and inequality operators
-  bool operator==(const Course& other) const { return toLower(courseCode) == toLower(other.courseCode); }
-  bool operator==(const std::string& other) const { return toLower(courseCode) == toLower(other); }
+  bool operator==(const Course& other) const { return this->courseCode.equalsIgnoreCase(other.courseCode); }
+  bool operator==(const std::string& other) const { return this->courseCode.equalsIgnoreCase(sString(other)); }
   bool operator!=(const Course& other) const { return !(*this == other); }
   bool operator!=(const std::string& other) const { return !(*this == other); }
 
-  std::string courseCode;            // the course code of the course
-  std::string courseName;            // the name of the course
+  sString courseCode;                // the course code of the course
+  sString courseName;                // the name of the course
   std::list<Course*> prerequisites;  // the prerequisites of the course
   bool removed{false};               // soft delete flag (Tombstone)
 };
@@ -525,18 +588,20 @@ void App::actionPrintCourseList() {
  * Prints the details of a course.
  ******************************************************************************************/
 void App::actionPrintCourse() {
-  std::string code;
+  sString code;
   std::cout << "What course do you want to know about? ";
   // use getline to read the course code
   do {
-    if (!std::getline(std::cin, code) || code == "q") return;
+    if (!std::getline(std::cin, code)) return;
+    code = code.trim();
+    if (code.equalsIgnoreCase("q")) return;
     if (code.empty()) {
       std::cout << "What course do you want to know about? [q to quit] ";
     }
   } while (code.empty());
 
   // find the course by code
-  std::optional<const Course*> course = dataController->findCourse(code);
+  std::optional<const Course*> course = dataController->findCourse(code.trim());
 
   // if the course is found, display its details, otherwise display an error message
   if (course != std::nullopt) {
@@ -589,8 +654,8 @@ std::vector<std::string> App::getAvailableFiles(const std::string& path) {
  */
 std::optional<std::string> App::promptForFilename() {
   // If no path is provided, use the current directory
-  std::string path = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
-
+  sString path = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
+  path = path.trim();
   // List available CSV files in the current directory and append manual entry and back
   std::vector<std::string> options = getAvailableFiles(path);
 
@@ -637,15 +702,16 @@ std::optional<std::string> App::promptForFilename() {
       return std::nullopt;  // User selected "Back"
     }
 
-    std::optional<std::string> chosen;
+    std::optional<sString> chosen;
     std::string input;
 
     if (choice == options.size() - 1) {  // User selected "Manually type the filename"
       std::cout << "Please enter the filename with path: ";
       if (!std::getline(std::cin, input) || input.empty()) continue;
-      chosen = (std::filesystem::path(path) / input).string();  // User selected a file from the list
+      chosen = (std::filesystem::path(path.toString()) / input).string();  // User selected a file from the list
     } else {
-      chosen = (std::filesystem::path(path) / options.at(choice - 1)).string();  // User selected a file from the list
+      chosen = (std::filesystem::path(path.toString()) / options.at(choice - 1))
+                   .string();  // User selected a file from the list
     }
 
     std::cout << "File selected: " << chosen.value() << std::endl;
@@ -797,7 +863,7 @@ Status CsvReader::isValidCsv(const std::string& content) {
     std::stringstream sstream(line);
     std::string str;
     // Parse the line into fields using a comma as the delimiter
-    while (std::getline(sstream, str, ',')) fields.push_back(str);
+    while (std::getline(sstream, str, ',')) fields.push_back(sString(str).trim());
 
     // Check if the line has at least two fields and neither is empty
     if (fields.size() < 2 || fields.at(0).empty() || fields.at(1).empty())
@@ -892,7 +958,7 @@ std::optional<Course*> CsvReader::parseCourse(const std::string& rawline) {
   std::stringstream sstream(line);  // create a stringstream to parse the line
   std::string str;                  // create a string to store each field
 
-  while (std::getline(sstream, str, ',')) fields.push_back(str);  // parse the line into fields
+  while (std::getline(sstream, str, ',')) fields.push_back(sString(str).trim());  // parse the line into fields
 
   if (fields.size() < 2) return std::nullopt;  // if there are less than 2 fields, return std::nullopt
 
