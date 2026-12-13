@@ -205,14 +205,14 @@ class CsvReader {
  *******************************************************************************************/
 class DataController {
  public:
-  DataController(const std::string& filename) : filename(filename) {}  // constructor
-  void loadData();                                                     // loads the CSV data into the DataStore
-  const std::vector<const Course*>& getCourses();                      // returns the list of courses
-  std::optional<const Course*> findCourse(const std::string& code);    // finds a course by code
+  DataController(std::optional<std::string>& filename) : filename(filename) {}  // constructor
+  void loadData();                                                              // loads the CSV data into the DataStore
+  const std::vector<const Course*>& getCourses();                               // returns the list of courses
+  std::optional<const Course*> findCourse(const std::string& code);             // finds a course by code
 
  private:
   std::unique_ptr<DataStore> dataStore;  // the data store for the courses
-  const std::string filename;            // the filename of the CSV data
+  std::optional<std::string>& filename;  // the filename of the CSV data
   bool dataLoaded = false;               // whether the data has been loaded
 };
 
@@ -252,18 +252,19 @@ class UIController {
  ******************************************************************************************/
 class App {
  public:
-  App(const std::string& filename) : filename(filename) {}  // constructor
-  void run();                                               // this is the main entry point
+  App(std::optional<std::string>& filename) : filename(filename) {}  // constructor
+  void run();                                                        // this is the main entry point
 
  private:
-  void initializeUI();           // initializes the menu system
-  void actionLoadData();         // loads the data from the file
-  void actionPrintCourseList();  // prints the list of courses
-  void actionPrintCourse();      // prints the details of a course
-  void actionExit();             // exits the application
-
+  void initializeUI();                             // initializes the menu system
+  void actionLoadData();                           // loads the data from the file
+  void actionPrintCourseList();                    // prints the list of courses
+  void actionPrintCourse();                        // prints the details of a course
+  void actionExit();                               // exits the application
+  std::vector<std::string> getAvailableFiles();    // returns a list of available CSV files in the current directory
+  std::optional<std::string> promptForFilename();  // prompts the user for a filename
  private:
-  const std::string filename;                      // the filename of the CSV data
+  std::optional<std::string> filename;             // the filename of the CSV data
   std::unique_ptr<UIController> uIController;      // the user interface controller
   std::unique_ptr<DataController> dataController;  // the data controller
   std::unique_ptr<DataPresenter> dataPresenter;    // the data presenter
@@ -282,7 +283,7 @@ void printUsage(char* executable) {
  * Purpose: ( MAIN ) Entry point of the application.
  ******************************************************************************************/
 int main(int argc, char* argv[]) {
-  std::string filename;
+  std::optional<std::string> filename;
   // Check if the user requested help
   if (argc == 2) {
     if (std::string(argv[1]) == "-h" || std::string(argv[1]) == "--help") {
@@ -303,13 +304,23 @@ int main(int argc, char* argv[]) {
       // assign the filename from the command line argument
       filename = argv[2];
 
+      if (!filename.has_value()) {
+        std::cerr << "No filename provided" << std::endl;
+        printUsage(argv[0]);
+        return 1;
+      }
+
+      Status status;
       // Check if the file exists and is a regular file
-      Status fileStatus = FileReader::isValidFile(filename);
-      if (!fileStatus.ok) {
+      CsvReader::readCsvFile(filename.value(), status);
+      if (!status.ok) {
         // If the file does not exist or is not a regular file,
         // print error message and exit with error
-        std::cerr << fileStatus.message << std::endl;
+        std::cerr << status.message << std::endl;
         return 1;
+      } else {
+        std::cout << "File selected: " << filename.value() << std::endl;
+        std::cout << status.message << std::endl;
       }
     }
   } else if (argc > 3) {
@@ -320,83 +331,6 @@ int main(int argc, char* argv[]) {
     std::cerr << " ]" << std::endl;
     printUsage(argv[0]);
     return 1;
-  }
-  // prompt user to provide a filename or select from a list
-  // if no filename is provided, prompt the user to select from a list of available files
-  if (filename.empty()) {
-    printUsage(argv[0]);
-    std::cout << std::endl;
-    std::cout << "No filename provided. Select from the list of available files:";
-
-    // List available CSV files  in the current directory and options
-
-    std::vector<std::string> options;
-
-    // Iterate through the current directory and collect CSV files
-    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path())) {
-      // Print only regular files (exclude subdirectories)
-      if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
-        options.push_back(entry.path().filename().string());
-      }
-    }
-    options.push_back("Manually type the filename ...");
-    options.push_back("Exit");
-
-    // Prompt the user to select a file
-    std::cout << std::endl;
-
-    size_t choice;      // User's choice of file index
-    std::string line;   // User's input line
-    std::string extra;  // Extra input (discarded)
-    Status status;      // Status of the file operation
-    // Loop until a valid choice is made
-    do {
-      // Display the available options
-      std::cout << std::endl << "Available options:" << std::endl;
-
-      size_t index = 1;  // Index of the first option
-      for (const auto& file : options) {
-        std::cout << index++ << ". " << file << std::endl;
-      }
-
-      std::cout << std::endl;                                                   // Blank line before the prompt
-      std::cout << "Select an option: " << 1 << "-" << options.size() << ": ";  // Prompt the user to select an option
-      if (!std::getline(std::cin, line)) {
-        std::cout << std::endl << "Thank you for using the course planner!" << std::endl;
-        return 1;
-      }  // Read the user's input line
-      std::istringstream iss(line);  // Parse the user's input line
-
-      if (!(iss >> choice) || iss >> extra || choice < 1 || choice > options.size()) {
-        std::cerr << "Error: Invalid choice" << std::endl;
-        continue;
-      }
-
-      if (choice == options.size()) {  // User selected "Exit"
-        std::cout << "Exiting..." << std::endl;
-        std::cout << "Thank you for using the course planner!" << std::endl;
-        return 0;
-      }
-
-      if (choice == options.size() - 1) {  // User selected "Load File manually"
-        std::cout << "Please enter the filename with path: ";
-        getline(std::cin, filename, '\n');  // Read the filename with path from the user
-      } else {
-        filename = options[choice - 1];  // User selected a file from the list
-      }
-
-      std::cout << "File selected: " << filename << std::endl;
-
-      // Read the selected CSV file and parse
-      CsvReader::readCsvFile(filename, status);
-      if (status.ok) {
-        std::cout << status.message << std::endl;
-        break;
-      } else {
-        std::cerr << status.message << std::endl;
-        continue;
-      }
-    } while (!status.ok);
   }
 
   // Create the app
@@ -530,6 +464,9 @@ void App::initializeUI() {
  * Loads the data from the CSV file.
  */
 void App::actionLoadData() {
+  if (!filename.has_value()) {
+    filename = promptForFilename();
+  }
   std::cout << "Loading data...\n";
   dataController->loadData();  // load the data from the CSV file
 }
@@ -571,7 +508,80 @@ void App::actionExit() {
   uIController->requestExit();  // requests the menu to exit loop
 }
 
-/*****************************************************************************************
+/*
+ * generates a list of available CSV files in the current directory
+ */
+
+std::vector<std::string> App::getAvailableFiles() {
+  std::vector<std::string> options;
+
+  // Iterate through the current directory and collect CSV files
+  for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path())) {
+    // Print only regular files (exclude subdirectories)
+    if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
+      options.push_back(entry.path().filename().string());
+    }
+  }
+  options.push_back("Manually type the filename ...");
+  options.push_back("Back");
+  return options;
+}
+
+/*
+ *   prompt user to provide a filename or select from a list
+ *   if no filename is provided, prompt the user to select from a
+ *   list of available files in the current directory
+ */
+std::optional<std::string> App::promptForFilename() {
+  // List available CSV files  in the current directory and options
+  std::vector<std::string> options = getAvailableFiles();
+
+  // Prompt the user to select a file
+  std::cout << std::endl;
+
+  size_t choice;      // User's choice of file index
+  std::string line;   // User's input line
+  std::string extra;  // Extra input (discarded)
+  // Loop until a valid choice is made
+  do {
+    // Display the available options
+    std::cout << std::endl << "Available CSV files and options:" << std::endl;
+
+    size_t index = 1;  // Index of the first option
+    for (const auto& file : options) {
+      std::cout << index++ << ". " << file << std::endl;
+    }
+
+    std::cout << std::endl;                                                   // Blank line before the prompt
+    std::cout << "Select an option: " << 1 << "-" << options.size() << ": ";  // Prompt the user to select an option
+    if (!std::getline(std::cin, line)) {
+      return std::nullopt;
+    }  // Read the user's input line
+    std::istringstream iss(line);  // Parse the user's input line
+
+    if (!(iss >> choice) || iss >> extra || choice < 1 || choice > options.size()) {
+      std::cerr << "Error: Invalid choice" << std::endl;
+      continue;
+    }
+
+    if (choice == options.size()) {  // User selected "back"
+      return std::nullopt;
+    }
+
+    if (choice == options.size() - 1) {  // User selected "Load File manually"
+      std::cout << "Please enter the filename with path: ";
+      getline(std::cin, filename.value(), '\n');  // Read the filename with path from the user
+    } else {
+      filename = options[choice - 1];  // User selected a file from the list
+    }
+
+    std::cout << "File selected: " << filename.value() << std::endl;
+  } while (!filename.has_value());
+
+  return filename;
+}
+
+/*******************************************************************************************
  * UIController class
  ******************************************************************************************/
 /*******************************************************************************************
@@ -844,7 +854,12 @@ void DataController::loadData() {
   // Read the CSV file and validate its contents
   Csv csv{};
 
-  csv = CsvReader::readCsvFile(filename, status);
+  if (!filename.has_value()) {
+    std::cerr << "No filename provided" << std::endl;
+    return;
+  }
+
+  csv = CsvReader::readCsvFile(*filename, status);
   // Check if the CSV file was read successfully
   if (!status.ok) {
     std::cerr << status.message << std::endl;
