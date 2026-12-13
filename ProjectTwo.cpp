@@ -278,12 +278,13 @@ class App {
   void run();                                    // this is the main entry point
 
  private:
-  void initializeUI();                             // initializes the menu system
-  void actionLoadData();                           // loads the data from the file
-  void actionPrintCourseList();                    // prints the list of courses
-  void actionPrintCourse();                        // prints the details of a course
-  void actionExit();                               // exits the application
-  std::vector<std::string> getAvailableFiles();    // returns a list of available CSV files in the current directory
+  void initializeUI();           // initializes the menu system
+  void actionLoadData();         // loads the data from the file
+  void actionPrintCourseList();  // prints the list of courses
+  void actionPrintCourse();      // prints the details of a course
+  void actionExit();             // exits the application
+  std::vector<std::string> getAvailableFiles(
+      const std::string& csvpath);                 // returns a list of available CSV files in the current directory
   std::optional<std::string> promptForFilename();  // prompts the user for a filename
  private:
   std::optional<std::string>& filename;            // the filename of the CSV data
@@ -529,7 +530,11 @@ void App::actionPrintCourse() {
       std::cout << "What course do you want to know about? [q to quit] ";
     }
   } while (code.empty());
+
+  // find the course by code
   std::optional<const Course*> course = dataController->findCourse(code);
+
+  // if the course is found, display its details, otherwise display an error message
   if (course != std::nullopt) {
     dataPresenter->displayCourseDetails(course.value());
   } else {
@@ -546,18 +551,16 @@ void App::actionExit() {
 }
 
 /*
- * generates a list of available CSV files in the current directory
+ * generates a list of available CSV files in the current/csvpath directory
+ * returns a vector of file names + "Manually type the filename ..." + "Back"
  */
 
-std::vector<std::string> App::getAvailableFiles() {
+std::vector<std::string> App::getAvailableFiles(const std::string& path) {
   std::vector<std::string> options;
 
   try {
-    csvpath = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
     // Iterate through the current directory and collect CSV files
-    //
-
-    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(csvpath.value()))) {
+    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(path))) {
       // Print only regular files (exclude subdirectories)
       if (entry.is_regular_file() && (entry.path().extension() == ".csv")) {
         options.push_back(entry.path().filename().string());
@@ -581,10 +584,11 @@ std::vector<std::string> App::getAvailableFiles() {
  *   list of available files in the current directory
  */
 std::optional<std::string> App::promptForFilename() {
-  csvpath = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
+  // If no path is provided, use the current directory
+  std::string path = csvpath.has_value() ? csvpath.value() : std::filesystem::current_path().string();
 
   // List available CSV files in the current directory and append manual entry and back
-  std::vector<std::string> options = getAvailableFiles();
+  std::vector<std::string> options = getAvailableFiles(path);
 
   // If no files are available, return nullopt
   if (options.empty()) return std::nullopt;
